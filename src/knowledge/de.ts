@@ -24,14 +24,14 @@ Die Vereinbarung ist das Zentrum einer Reihe von Dokumenten. Angebote und Bestel
 
 ## Ein Hinweis zur Vorsicht
 
-Universal Exports hilft Ihnen, klare und einheitliche Unterlagen zu erstellen. Es handelt sich nicht um Rechtsberatung. Bei Geschäften mit hohem Wert, ungewöhnlichen Waren oder unbekannten Märkten lohnt es sich, die Bedingungen von einer qualifizierten Person prüfen zu lassen.`,
+Universal Exports hilft dir, klare und einheitliche Unterlagen zu erstellen. Es handelt sich nicht um Rechtsberatung. Bei Geschäften mit hohem Wert, ungewöhnlichen Waren oder unbekannten Märkten lohnt es sich, die Bedingungen von einer qualifizierten Person prüfen zu lassen.`,
   },
   {
     id: 'export-documents-explained',
     title: "Die Exportdokumente erklärt",
     summary: "Wofür jedes Dokument in einem Projekt da ist, verständlich erklärt.",
     group: "Grundlagen",
-    body: `Ein Export bringt in der Regel einen kleinen Stapel Papierkram mit sich. Jedes Dokument beantwortet eine andere Frage für eine andere Stelle: den Käufer, die Bank, den Frachtführer oder den Zoll. Hier sehen Sie, wofür jedes Dokument in Universal Exports da ist.
+    body: `Ein Export bringt in der Regel einen kleinen Stapel Papierkram mit sich. Jedes Dokument beantwortet eine andere Frage für eine andere Stelle: den Käufer, die Bank, den Frachtführer oder den Zoll. Hier siehst du, wofür jedes Dokument in Universal Exports da ist.
 
 ## Vor dem Verkauf
 
@@ -78,112 +78,112 @@ Ein Zoll ist eine Abgabe, die bei der Einfuhr von Waren erhoben wird. Der Satz h
 
 ## Wie die App sie nachschlägt
 
-Wenn Sie für ein Produkt eine Warennummer eingeben, fragt die Zolltarifprüfung beim UK Trade Tariff Service, der öffentlichen Zolltarifdatenbank der britischen Regierung, die Zollsätze, die Umsatzsteuer und weitere Maßnahmen für diese Nummer ab. Ihr Browser kontaktiert den Dienst direkt und sendet nur die Nummer, nicht den Rest Ihres Projekts. Da es sich um den britischen Zolltarif handelt, ist die Prüfung nur aussagekräftig, wenn eine der Handelsparteien im Vereinigten Königreich ansässig ist.
+Wenn du für ein Produkt eine Warennummer eingibst, fragt die Zolltarifprüfung beim UK Trade Tariff Service, der öffentlichen Zolltarifdatenbank der britischen Regierung, die Zollsätze, die Umsatzsteuer und weitere Maßnahmen für diese Nummer ab. Dein Browser kontaktiert den Dienst direkt und sendet nur die Nummer, nicht den Rest deines Projekts. Da es sich um den britischen Zolltarif handelt, ist die Prüfung nur aussagekräftig, wenn eine der Handelsparteien im Vereinigten Königreich ansässig ist.
 
-Betrachten Sie das Ergebnis als hilfreichen Ausgangspunkt, nicht als verbindliche Entscheidung. Wenn Sie sich bei einer Einreihung unsicher sind, prüfen Sie sie vor dem Versand beim offiziellen Dienst oder mit einer Zollberatung.
+Betrachte das Ergebnis als hilfreichen Ausgangspunkt, nicht als verbindliche Entscheidung. Wenn du dir bei einer Einreihung unsicher bist, prüfe sie vor dem Versand beim offiziellen Dienst oder mit einer Zollberatung.
 
 ## Incoterms
 
-Incoterms sind eine Reihe standardisierter Handelsregeln, die von der Internationalen Handelskammer herausgegeben werden. Jede Regel ist ein kurzer Code wie EXW, FOB, CIF oder DDP, der festlegt, wer Transport, Versicherung und Zollabfertigung organisiert und bezahlt und an welchem Punkt das Risiko vom Verkäufer auf den Käufer übergeht. Wenn Sie die Regel und den Ort, auf den sie sich bezieht, in den Versanddetails angeben, vermeiden Sie später lange Diskussionen darüber, wer was hätte bezahlen sollen.`,
+Incoterms sind eine Reihe standardisierter Handelsregeln, die von der Internationalen Handelskammer herausgegeben werden. Jede Regel ist ein kurzer Code wie EXW, FOB, CIF oder DDP, der festlegt, wer Transport, Versicherung und Zollabfertigung organisiert und bezahlt und an welchem Punkt das Risiko vom Verkäufer auf den Käufer übergeht. Wenn du die Regel und den Ort, auf den sie sich bezieht, in den Versanddetails angibst, vermeidest du später lange Diskussionen darüber, wer was hätte bezahlen sollen.`,
   },
   {
     id: 'how-universal-exports-works',
     title: "So funktioniert Universal Exports",
-    summary: "Wo Ihre Dokumente erstellt werden, wo Projekte gespeichert sind und welche Dateien Sie mitnehmen können.",
+    summary: "Wo deine Dokumente erstellt werden, wo Projekte gespeichert sind und welche Dateien du mitnehmen kannst.",
     group: "So funktioniert es",
-    body: `Universal Exports ist eine Web-App, die aus einem einzigen Projekt einen vollständigen Satz Exportdokumente erstellt. Sie geben die Angaben einmal ein, und jedes Dokument verwendet sie wieder.
+    body: `Universal Exports ist eine Web-App, die aus einem einzigen Projekt einen vollständigen Satz Exportdokumente erstellt. Du gibst die Angaben einmal ein, und jedes Dokument verwendet sie wieder.
 
 ## Projekte
 
-Ein Projekt enthält alles zu einem Geschäft: Ihre Angaben, die andere Partei, Produkte, Versand, Zahlung und jeden Dokumentabschnitt. Für Projekte brauchen Sie kein Konto: Ohne Anmeldung werden sie in diesem Browser gespeichert. Melden Sie sich an, werden sie stattdessen in Ihrem Konto gespeichert, sodass Sie sie auf einem anderen Computer weiterführen können; was Sie in diesem Browser entworfen haben, zieht bei der ersten Anmeldung dorthin um. Für beides brauchen Sie keine Unternehmensnummer. Exportvereinbarungen sind jedoch für einen britischen Importeur oder Exporteur, daher tragen Sie vor dem Generieren Ihre Companies-House-Nummer in Ihre Daten ein; die App schlägt sie nach, damit Sie bestätigen können, dass das Unternehmen Ihres ist.
+Ein Projekt enthält alles zu einem Geschäft: deine Angaben, die andere Partei, Produkte, Versand, Zahlung und jeden Dokumentabschnitt. Für Projekte brauchst du kein Konto: Ohne Anmeldung werden sie in diesem Browser gespeichert. Meldest du dich an, werden sie stattdessen in deinem Konto gespeichert, sodass du sie auf einem anderen Computer weiterführen kannst; was du in diesem Browser entworfen hast, zieht bei der ersten Anmeldung dorthin um. Für beides brauchst du keine Unternehmensnummer. Exportvereinbarungen sind jedoch für einen britischen Importeur oder Exporteur, daher trägst du vor dem Generieren deine Companies-House-Nummer in deine Daten ein; die App schlägt sie nach, damit du bestätigen kannst, dass das Unternehmen deines ist.
 
-Wenn Sie einen Abschnitt fertiggestellt haben, können Sie ihn sperren. Ein gesperrter Abschnitt wird als fertiges Dokument angezeigt, und die Seitenleiste zeigt, in welchen Abschnitten noch Pflichtangaben fehlen.
+Wenn du einen Abschnitt fertiggestellt hast, kannst du ihn sperren. Ein gesperrter Abschnitt wird als fertiges Dokument angezeigt, und die Seitenleiste zeigt, in welchen Abschnitten noch Pflichtangaben fehlen.
 
 ## Wo die Dokumente erstellt werden
 
-Die PDFs, einschließlich der Exportvereinbarung und jedes einzelnen Dokuments, werden von Ihrem Browser auf Ihrem eigenen Computer erzeugt. Sie werden nicht zur Erstellung an einen anderen Ort gesendet.
+Die PDFs, einschließlich der Exportvereinbarung und jedes einzelnen Dokuments, werden von deinem Browser auf deinem eigenen Computer erzeugt. Sie werden nicht zur Erstellung an einen anderen Ort gesendet.
 
-## Dateien, die Sie mitnehmen können
+## Dateien, die du mitnehmen kannst
 
 - **PDFs** der Exportvereinbarung und jedes Dokuments, vor und nach der Unterzeichnung.
 - **Deal XML** — die Angaben der Vereinbarung als strukturierte Datei, die andere Handels- oder Zollsoftware lesen kann.
-- **Auf dem Computer speichern** — das gesamte bearbeitbare Projekt als Sicherungsdatei. Sie können sie später wieder öffnen, um weiterzuarbeiten und die Dokumente neu zu erstellen. Ihre Unterschrift ist darin nicht enthalten; sie befindet sich nur im unterschriebenen PDF.
-- **Kartonetiketten** — ein druckbarer Bogen mit QR-Etiketten zum Aufkleben auf jeden Karton, wenn Sie der Vereinbarung den QR-Code hinzufügen. Was diese Codes öffnen, erfahren Sie im Artikel zum Datenschutz.
+- **Auf dem Computer speichern** — das gesamte bearbeitbare Projekt als Sicherungsdatei. Du kannst sie später wieder öffnen, um weiterzuarbeiten und die Dokumente neu zu erstellen. Deine Unterschrift ist darin nicht enthalten; sie befindet sich nur im unterschriebenen PDF.
+- **Kartonetiketten** — ein druckbarer Bogen mit QR-Etiketten zum Aufkleben auf jeden Karton, wenn du der Vereinbarung den QR-Code hinzufügst. Was diese Codes öffnen, erfährst du im Artikel zum Datenschutz.
 
-## Hosted by UNI·SIM
+## Gehostet von UNI SIM
 
-Wenn Sie lieber eine Kopie der fertigen Vereinbarung online aufbewahren möchten, können Sie das PDF bei UNI·SIM unter Ihrer Universal ID speichern. Vereinbarungen online zu speichern ist mit einer Universal ID kostenlos. Kostenlose Konten haben ein großzügiges Limit; sollten Sie es einmal erreichen, löschen Sie eine Vereinbarung, die Sie nicht mehr brauchen. Wenn Sie mehr brauchen, sagen Sie es uns unter unisim.co.uk/support.
+Wenn du lieber eine Kopie der fertigen Vereinbarung online aufbewahren möchtest, kannst du das PDF bei UNI·SIM unter deiner Universal ID speichern. Vereinbarungen online zu speichern ist mit einer Universal ID kostenlos. Kostenlose Konten haben ein großzügiges Limit; solltest du es einmal erreichen, lösche eine Vereinbarung, die du nicht mehr brauchst. Wenn du mehr brauchst, sag es uns unter unisim.co.uk/support.
 
 ## Demoprojekt
 
-Das Beispielprojekt zeigt einen vollständig ausgearbeiteten Satz Dokumente. Es existiert nur in der App und wird nie in einem Konto gespeichert, sodass Sie es frei erkunden können.`,
+Das Beispielprojekt zeigt einen vollständig ausgearbeiteten Satz Dokumente. Es existiert nur in der App und wird nie in einem Konto gespeichert, sodass du es frei erkunden kannst.`,
   },
   {
     id: 'signing-and-counter-signing',
     title: "Unterschreiben und Gegenzeichnen",
-    summary: "Wie Sie unterschreiben, wie die andere Partei unterschreibt und wie die Übergabe ans Telefon vertraulich bleibt.",
+    summary: "Wie du unterschreibst, wie die andere Partei unterschreibt und wie die Übergabe ans Telefon vertraulich bleibt.",
     group: "So funktioniert es",
-    body: `Eine Exportvereinbarung wird zweimal unterschrieben: einmal von Ihnen und einmal von der anderen Partei. Universal Exports übernimmt beides.
+    body: `Eine Exportvereinbarung wird zweimal unterschrieben: einmal von dir und einmal von der anderen Partei. Universal Exports übernimmt beides.
 
-## Ihre Unterschrift
+## Deine Unterschrift
 
-Sie können Ihre Unterschrift mit der Maus oder dem Finger zeichnen, ein Bild davon hochladen oder das Unterschreiben an Ihr Telefon übergeben. Sie können außerdem Ihre Funktion, etwa Geschäftsführer, und optional einen Firmenstempel hinzufügen. Sobald Sie bestätigen, erstellt die App eine unterschriebene Kopie der Vereinbarung mit Ihrem Namen, Ihrer Funktion, Ihrem Stempel und Ihrer Unterschrift im Unterschriftenblock.
+Du kannst deine Unterschrift mit der Maus oder dem Finger zeichnen, ein Bild davon hochladen oder das Unterschreiben an dein Telefon übergeben. Du kannst außerdem deine Funktion, etwa Geschäftsführer, und optional einen Firmenstempel hinzufügen. Sobald du bestätigst, erstellt die App eine unterschriebene Kopie der Vereinbarung mit deinem Namen, deiner Funktion, deinem Stempel und deiner Unterschrift im Unterschriftenblock.
 
 ## Auf dem Telefon unterschreiben
 
 Mit der Maus zu zeichnen ist umständlich, daher kann die App auf einem Computer stattdessen einen QR-Code anzeigen.
 
-1. Scannen Sie den Code mit Ihrem Telefon. Der Computer zeigt an, dass das Telefon verbunden ist.
-2. Geben Sie auf dem Telefon die sechsstellige PIN ein, die auf dem Computerbildschirm angezeigt wird.
-3. Zeichnen Sie Ihre Unterschrift auf dem Telefon und senden Sie sie ab.
+1. Scanne den Code mit deinem Telefon. Der Computer zeigt an, dass das Telefon verbunden ist.
+2. Gib auf dem Telefon die sechsstellige PIN ein, die auf dem Computerbildschirm angezeigt wird.
+3. Zeichne deine Unterschrift auf dem Telefon und sende sie ab.
 4. Der Computer prüft die PIN und fügt die Unterschrift nur dann in die Vereinbarung ein, wenn sie übereinstimmt.
 
-Die Unterschrift gelangt als einmalige Live-Nachricht von einem Gerät zum anderen. Sie wird unterwegs nicht in einer Datenbank gespeichert. Die PIN sorgt dafür, dass jemand, der nur den QR-Code gesehen hat, nicht seine eigene Unterschrift in Ihre Vereinbarung einschleusen kann.
+Die Unterschrift gelangt als einmalige Live-Nachricht von einem Gerät zum anderen. Sie wird unterwegs nicht in einer Datenbank gespeichert. Die PIN sorgt dafür, dass jemand, der nur den QR-Code gesehen hat, nicht seine eigene Unterschrift in deine Vereinbarung einschleusen kann.
 
 ## Die Unterschrift der anderen Partei
 
-Im Bereich für die Gegenzeichnung erstellen Sie einen Unterschriftslink für das Projekt. Sie können ihn als QR-Code anzeigen, kopieren oder per E-Mail senden. Wenn Ihre E-Mail-Adresse bestätigt ist, kann die App die Anfrage für Sie senden, mit Ihrer Adresse als Antwortadresse; andernfalls öffnet sie einen Entwurf in Ihrem eigenen E-Mail-Programm.
+Im Bereich für die Gegenzeichnung erstellst du einen Unterschriftslink für das Projekt. Du kannst ihn als QR-Code anzeigen, kopieren oder per E-Mail senden. Wenn deine E-Mail-Adresse bestätigt ist, kann die App die Anfrage für dich senden, mit deiner Adresse als Antwortadresse; andernfalls öffnet sie einen Entwurf in deinem eigenen E-Mail-Programm.
 
-Die andere Partei öffnet den Link, muss das Dokument öffnen, bevor das Unterschriftenfeld freigeschaltet wird, und gibt dann ihren Namen ein und unterschreibt. Das Datum wird automatisch eingetragen. Jeder Link kann nur einmal zum Unterschreiben verwendet werden. Ihr Bereich prüft alle paar Sekunden, ob die Unterschrift vorliegt, und zeigt den Namen der unterzeichnenden Person und den Zeitpunkt der Unterschrift an, sobald sie eingeht. Das Dokument, das sie öffnet, ist das neueste Vereinbarungs-PDF, das Sie für das Projekt erstellt oder unterschrieben haben; solange Sie keines erstellt haben, bleibt das Unterschriftenfeld gesperrt.
+Die andere Partei öffnet den Link, muss das Dokument öffnen, bevor das Unterschriftenfeld freigeschaltet wird, und gibt dann ihren Namen ein und unterschreibt. Das Datum wird automatisch eingetragen. Jeder Link kann nur einmal zum Unterschreiben verwendet werden. Dein Bereich prüft alle paar Sekunden, ob die Unterschrift vorliegt, und zeigt den Namen der unterzeichnenden Person und den Zeitpunkt der Unterschrift an, sobald sie eingeht. Das Dokument, das sie öffnet, ist das neueste Vereinbarungs-PDF, das du für das Projekt erstellt oder unterschrieben hast; solange du keines erstellt hast, bleibt das Unterschriftenfeld gesperrt.
 
 ## Was eine elektronische Unterschrift ist und was nicht
 
-Eine auf diese Weise erfasste gezeichnete Unterschrift belegt, dass eine namentlich genannte Person zu einem bestimmten Zeitpunkt unterschrieben hat. Sie ist keine zertifikatsbasierte digitale Signatur. Für die meisten kaufmännischen Unterlagen genügt das, aber manche Banken, Behörden oder Verträge haben eigene Regeln; prüfen Sie das daher, wenn Sie unsicher sind.`,
+Eine auf diese Weise erfasste gezeichnete Unterschrift belegt, dass eine namentlich genannte Person zu einem bestimmten Zeitpunkt unterschrieben hat. Sie ist keine zertifikatsbasierte digitale Signatur. Für die meisten kaufmännischen Unterlagen genügt das, aber manche Banken, Behörden oder Verträge haben eigene Regeln; prüfe das daher, wenn du unsicher bist.`,
   },
   {
     id: 'your-data-and-privacy',
     title: "Was gespeichert wird und wer es sehen kann",
-    summary: "Was in Ihrem Konto gespeichert wird, was in Ihrem Browser bleibt und was ein Link oder QR-Code öffnet.",
+    summary: "Was in deinem Konto gespeichert wird, was in deinem Browser bleibt und was ein Link oder QR-Code öffnet.",
     group: "Datenschutz und Sicherheit",
     body: `Universal Exports ist keine App, die nur auf dem Gerät arbeitet. Handelsunterlagen müssen die andere Seite des Geschäfts erreichen, daher wird ein Teil davon online gespeichert. Hier steht genau, was, und wer darauf zugreifen kann.
 
-## In Ihrem Konto gespeichert
+## In deinem Konto gespeichert
 
-- Ihre Projekte, einschließlich der Angaben jedes Dokuments.
-- Die Daten Ihres Unternehmens, Ihre gespeicherten Kontakte und Ihr Produktkatalog.
-- Ihre Bankdaten, nur wenn Sie unter Bankdaten **Bankdaten in meinem Konto speichern** ankreuzen. Das Kästchen ist zunächst nicht angekreuzt; es ist bereits angekreuzt, wenn Sie Bankdaten in Ihrem Konto gespeichert hatten, bevor es diese Wahl gab. Entfernen Sie das Häkchen, um sie nur auf diesem Gerät zu behalten, und löschen Sie die dort gespeicherte Kopie mit **Aus meinem Konto entfernen**.
+- Deine Projekte, einschließlich der Angaben jedes Dokuments.
+- Die Daten deines Unternehmens, deine gespeicherten Kontakte und dein Produktkatalog.
+- Deine Bankdaten, nur wenn du unter Bankdaten **Bankdaten in meinem Konto speichern** ankreuzt. Das Kästchen ist zunächst nicht angekreuzt; es ist bereits angekreuzt, wenn du Bankdaten in deinem Konto gespeichert hattest, bevor es diese Wahl gab. Entferne das Häkchen, um sie nur auf diesem Gerät zu behalten, und lösche die dort gespeicherte Kopie mit **Aus meinem Konto entfernen**.
 
-Diese Daten werden in der Datenbank von UNI·SIM unter Ihrer Universal ID gespeichert. Die Datenbank erlaubt nur Ihrem angemeldeten Konto, sie zu lesen oder zu ändern. Alles wird über verschlüsselte Verbindungen übertragen, aber nicht Ende-zu-Ende-verschlüsselt: Die Daten werden aufbewahrt, damit der Dienst sie Ihnen zurückgeben kann, und nicht mit einem Schlüssel verschlossen, den nur Sie besitzen.
+Diese Daten werden in der Datenbank von UNI·SIM unter deiner Universal ID gespeichert. Die Datenbank erlaubt nur deinem angemeldeten Konto, sie zu lesen oder zu ändern. Alles wird über verschlüsselte Verbindungen übertragen, aber nicht Ende-zu-Ende-verschlüsselt: Die Daten werden aufbewahrt, damit der Dienst sie dir zurückgeben kann, und nicht mit einem Schlüssel verschlossen, den nur du besitzt.
 
-Ohne Anmeldung bleibt alles in dieser Liste stattdessen in diesem Browser auf diesem Computer, und nichts wird an UNI·SIM gesendet. Bei der ersten Anmeldung hier zieht es in Ihr Konto um.
+Ohne Anmeldung bleibt alles in dieser Liste stattdessen in diesem Browser auf diesem Computer, und nichts wird an UNI·SIM gesendet. Bei der ersten Anmeldung hier zieht es in dein Konto um.
 
-## Nur in Ihrem Browser gespeichert
+## Nur in deinem Browser gespeichert
 
-Ihr Logo, Ihre Sprachwahl, der zuletzt gewählte Kontakt und, sofern Sie sie nicht in Ihrem Konto speichern, Ihre Bankdaten werden von diesem Browser auf diesem Computer gespeichert. Sie werden nicht in Ihrem Konto gespeichert.
+Dein Logo, deine Sprachwahl, der zuletzt gewählte Kontakt und, sofern du sie nicht in deinem Konto speicherst, deine Bankdaten werden von diesem Browser auf diesem Computer gespeichert. Sie werden nicht in deinem Konto gespeichert.
 
-Was Sie eingegeben, aber nicht gespeichert haben, wird ebenfalls in diesem Browser kopiert, damit es Ihnen wieder angeboten werden kann, wenn die Seite geschlossen wird. Die Kopie wird gelöscht, wenn Sie die Arbeit speichern oder verwerfen, wenn Sie sich abmelden oder nach 30 Tagen.
+Was du eingegeben, aber nicht gespeichert hast, wird ebenfalls in diesem Browser kopiert, damit es dir wieder angeboten werden kann, wenn die Seite geschlossen wird. Die Kopie wird gelöscht, wenn du die Arbeit speicherst oder verwirfst, wenn du dich abmeldest oder nach 30 Tagen.
 
-## Vereinbarungen, die Sie erstellen
+## Vereinbarungen, die du erstellst
 
-Das PDF einer Vereinbarung wird in Ihrem Browser erstellt und bleibt dort, solange Sie es nicht teilen. Eine Kopie (das PDF und die Angaben darin) wird nur in zwei Fällen online gespeichert:
+Das PDF einer Vereinbarung wird in deinem Browser erstellt und bleibt dort, solange du es nicht teilst. Eine Kopie (das PDF und die Angaben darin) wird nur in zwei Fällen online gespeichert:
 
-- **Sie kreuzen QR-Code hinzufügen, der eine Online-Kopie öffnet an,** bevor Sie erstellen oder unterschreiben. Das Kästchen ist zunächst nicht angekreuzt.
-- **Sie erstellen einen Link zur Gegenzeichnung,** denn die andere Partei muss die Vereinbarung öffnen können. Dann wird die Kopie auf Ihrem Bildschirm gespeichert. Solange der Link auf eine Unterschrift wartet, wird auch jede neue Version gespeichert, die Sie erstellen oder unterschreiben, damit die andere Partei immer die neueste öffnet.
+- **Du kreuzt QR-Code hinzufügen, der eine Online-Kopie öffnet an,** bevor du erstellst oder unterschreibst. Das Kästchen ist zunächst nicht angekreuzt.
+- **Du erstellst einen Link zur Gegenzeichnung,** denn die andere Partei muss die Vereinbarung öffnen können. Dann wird die Kopie auf deinem Bildschirm gespeichert. Solange der Link auf eine Unterschrift wartet, wird auch jede neue Version gespeichert, die du erstellst oder unterschreibst, damit die andere Partei immer die neueste öffnet.
 
 ## Links und QR-Codes
 
-- **Der QR-Code auf einer Vereinbarung und auf den Kartonetiketten** ist nur vorhanden, wenn Sie QR-Code hinzufügen angekreuzt haben. Er öffnet eine schreibgeschützte Online-Kopie dieser Vereinbarung, einschließlich des PDFs. Jeder, der den Link hat oder den Code scannen kann, kann sie ansehen; eine Anmeldung ist nicht nötig. Das ist beabsichtigt, damit ein Käufer oder ein Zollbeamter die Unterlagen prüfen kann, bedeutet aber auch, dass Sie diese Codes nur mit Personen teilen sollten, die das Geschäft sehen sollen. Der Link ist ein langer Zufallscode, der nicht erraten werden kann. Die Online-Kopie kann nur erstellt werden, wenn Sie angemeldet sind; ohne sie wird die Vereinbarung ohne QR-Code erstellt und die Kartonetiketten werden als Vorschau gekennzeichnet.
-- **Ein Link zur Gegenzeichnung** erlaubt jedem, der ihn besitzt, die Anfrage zu öffnen und einmal zu unterschreiben und danach nachzusehen, wer unterschrieben hat. Senden Sie ihn nur an die Person, die unterschreiben soll. Er öffnet außerdem das neueste Vereinbarungs-PDF des Projekts. Wenn Sie ein Projekt löschen, werden seine Online-Kopien und Links zur Gegenzeichnung mitgelöscht, sodass seine QR-Codes und Unterschriftslinks nicht mehr funktionieren.
+- **Der QR-Code auf einer Vereinbarung und auf den Kartonetiketten** ist nur vorhanden, wenn du QR-Code hinzufügen angekreuzt hast. Er öffnet eine schreibgeschützte Online-Kopie dieser Vereinbarung, einschließlich des PDFs. Jeder, der den Link hat oder den Code scannen kann, kann sie ansehen; eine Anmeldung ist nicht nötig. Das ist beabsichtigt, damit ein Käufer oder ein Zollbeamter die Unterlagen prüfen kann, bedeutet aber auch, dass du diese Codes nur mit Personen teilen solltest, die das Geschäft sehen sollen. Der Link ist ein langer Zufallscode, der nicht erraten werden kann. Die Online-Kopie kann nur erstellt werden, wenn du angemeldet bist; ohne sie wird die Vereinbarung ohne QR-Code erstellt und die Kartonetiketten werden als Vorschau gekennzeichnet.
+- **Ein Link zur Gegenzeichnung** erlaubt jedem, der ihn besitzt, die Anfrage zu öffnen und einmal zu unterschreiben und danach nachzusehen, wer unterschrieben hat. Sende ihn nur an die Person, die unterschreiben soll. Er öffnet außerdem das neueste Vereinbarungs-PDF des Projekts. Wenn du ein Projekt löschst, werden seine Online-Kopien und Links zur Gegenzeichnung mitgelöscht, sodass seine QR-Codes und Unterschriftslinks nicht mehr funktionieren.
 - **Die Übergabe der Unterschrift ans Telefon** wird überhaupt nicht gespeichert; siehe den Artikel zum Unterschreiben.
 
 ## Nachweise der Unterschrift
@@ -195,19 +195,19 @@ Wenn die andere Partei die Vereinbarung über einen Link zur Gegenzeichnung öff
 - ihren Browser, als den User-Agent-Text, den er sendet (Browser, Betriebssystem und deren Versionen);
 - ihr Land, das Cloudflare aus der IP-Adresse ermittelt. Es wird kein genauer Standort gespeichert, und der Standort des Geräts wird nie abgefragt.
 
-Außerdem speichert er den SHA-256-Fingerabdruck des geöffneten Dokuments und der unterschriebenen Kopie. Das sind die Nachweise, auf denen eine elektronische Unterschrift beruht, und die andere Partei wird vor dem Unterschreiben darauf hingewiesen. Sie werden nur Ihnen beiden gezeigt: in Ihrem Bereich zur Gegenzeichnung, jedem, der den Unterschriftslink besitzt, und auf der Prüfseite, die der unterschriebenen Kopie beigefügt wird. Auf der öffentlichen Seite zum Prüfen einer unterschriebenen Kopie erscheinen sie nie. Wenn Sie Ihr eigenes Exemplar unterschreiben, wird nichts dergleichen gespeichert.
+Außerdem speichert er den SHA-256-Fingerabdruck des geöffneten Dokuments und der unterschriebenen Kopie. Das sind die Nachweise, auf denen eine elektronische Unterschrift beruht, und die andere Partei wird vor dem Unterschreiben darauf hingewiesen. Sie werden nur euch beiden gezeigt: in deinem Bereich zur Gegenzeichnung, jedem, der den Unterschriftslink besitzt, und auf der Prüfseite, die der unterschriebenen Kopie beigefügt wird. Auf der öffentlichen Seite zum Prüfen einer unterschriebenen Kopie erscheinen sie nie. Wenn du dein eigenes Exemplar unterschreibst, wird nichts dergleichen gespeichert.
 
-Nachweise der Unterschrift und die unterschriebene Kopie werden 7 Jahre nach der Unterschrift aufbewahrt und dann gelöscht. Wenn Sie das Projekt oder Ihr Konto löschen, werden sie früher gelöscht.
+Nachweise der Unterschrift und die unterschriebene Kopie werden 7 Jahre nach der Unterschrift aufbewahrt und dann gelöscht. Wenn du das Projekt oder dein Konto löschst, werden sie früher gelöscht.
 
 ## Dienste, mit denen die App kommuniziert
 
-- **UK Trade Tariff Service** — wenn Sie eine Warennummer nachschlagen, wird die Nummer dorthin gesendet.
-- **Companies-House-Abfrage** — wenn Sie Ihre Unternehmensnummer in Ihren Daten nachschlagen, wird sie über den Server von UNI·SIM geprüft.
-- **E-Mail** — wenn Sie die App eine Unterschriftsanfrage senden lassen, werden die Adresse des Empfängers, sein Name und der Unterschriftslink an den E-Mail-Anbieter von UNI·SIM übermittelt, um sie zuzustellen.
+- **UK Trade Tariff Service** — wenn du eine Warennummer nachschlägst, wird die Nummer dorthin gesendet.
+- **Companies-House-Abfrage** — wenn du deine Unternehmensnummer in deinen Daten nachschlägst, wird sie über den Server von UNI·SIM geprüft.
+- **E-Mail** — wenn du die App eine Unterschriftsanfrage senden lässt, werden die Adresse des Empfängers, sein Name und der Unterschriftslink an den E-Mail-Anbieter von UNI·SIM übermittelt, um sie zuzustellen.
 
 ## Gehostete Sicherungen
 
-Wenn Sie eine Vereinbarung mit Hosted by UNI·SIM speichern, wird das PDF in einem privaten Speicher aufbewahrt, der mit Ihrer Universal ID verknüpft ist. Durch das Löschen wird die Datei entfernt.`,
+Wenn du eine Vereinbarung mit „Gehostet von UNI SIM“ speicherst, wird das PDF in einem privaten Speicher aufbewahrt, der mit deiner Universal ID verknüpft ist. Durch das Löschen wird die Datei entfernt.`,
   },
 ]
 

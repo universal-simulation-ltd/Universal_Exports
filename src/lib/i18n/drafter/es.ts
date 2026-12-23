@@ -101,13 +101,13 @@ export const drafterEs: DrafterMessages = {
   "bank.partyCount.other": "Bancos de la otra parte: {count} cuentas en divisa",
   "bank.cloudSync": "Guardar los datos bancarios en mi cuenta",
   "bank.cloudSyncHint": "Sin marcar, se guardan solo en este navegador, en este dispositivo.",
-  "bank.cloudSyncOnHint": "Se guardan en su Universal ID, así que le acompañan en sus otros dispositivos.",
-  "bank.cloudOn": "Datos bancarios guardados en su cuenta.",
+  "bank.cloudSyncOnHint": "Se guardan en tu Universal ID, así que te acompañan en tus otros dispositivos.",
+  "bank.cloudOn": "Datos bancarios guardados en tu cuenta.",
   "bank.cloudOff": "Los datos bancarios ahora se guardan solo en este dispositivo.",
-  "bank.cloudCopyKept": "Todavía hay una copia guardada en su cuenta.",
+  "bank.cloudCopyKept": "Todavía hay una copia guardada en tu cuenta.",
   "bank.removeCloud": "Eliminarla de mi cuenta",
-  "bank.cloudRemoved": "Datos bancarios eliminados de su cuenta.",
-  "bank.cloudRemoveFailed": "No se pudieron eliminar los datos bancarios de su cuenta. Inténtelo de nuevo.",
+  "bank.cloudRemoved": "Datos bancarios eliminados de tu cuenta.",
+  "bank.cloudRemoveFailed": "No se pudieron eliminar los datos bancarios de tu cuenta. Inténtalo de nuevo.",
 
   // Currency picker
   "currency.other": "Otra",
