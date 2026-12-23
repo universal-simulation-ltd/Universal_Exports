@@ -131,7 +131,7 @@ const Index = () => {
       role: role,
       forms: { ...forms },
       lockedSections: Array.from(lockedSections),
-      savedSections: Array.from(savedSections),
+      savedSections: Array.from(new Set([...savedSections, selectedDoc])),
       eboxyGenerated,
     };
     saveProject(project).then(refreshSavedProjects);
