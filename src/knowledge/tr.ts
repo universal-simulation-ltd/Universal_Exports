@@ -171,6 +171,8 @@ Giriş yapmadan bu listedeki her şey bu bilgisayardaki bu tarayıcıda tutulur 
 
 Logonuz, dil seçiminiz, en son seçtiğiniz kişi ve hesabınıza kaydetmediğiniz sürece banka bilgileriniz bu bilgisayardaki bu tarayıcıda hatırlanır. Hesabınıza kaydedilmezler.
 
+Yazıp kaydetmediğiniz çalışmalar da bu tarayıcıya kopyalanır; böylece sayfa kapanırsa size yeniden sunulabilir. Kopya, çalışmayı kaydettiğinizde veya sildiğinizde, oturumu kapattığınızda ya da 30 gün sonra silinir.
+
 ## Oluşturduğunuz sözleşmeler
 
 Sözleşme PDF'si tarayıcınızda oluşturulur ve siz paylaşmadıkça orada kalır. Bir kopya (PDF ve içindeki bilgiler) yalnızca iki durumda çevrimiçi saklanır:

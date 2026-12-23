@@ -171,6 +171,8 @@ Ohne Anmeldung bleibt alles in dieser Liste stattdessen in diesem Browser auf di
 
 Ihr Logo, Ihre Sprachwahl, der zuletzt gewählte Kontakt und, sofern Sie sie nicht in Ihrem Konto speichern, Ihre Bankdaten werden von diesem Browser auf diesem Computer gespeichert. Sie werden nicht in Ihrem Konto gespeichert.
 
+Was Sie eingegeben, aber nicht gespeichert haben, wird ebenfalls in diesem Browser kopiert, damit es Ihnen wieder angeboten werden kann, wenn die Seite geschlossen wird. Die Kopie wird gelöscht, wenn Sie die Arbeit speichern oder verwerfen, wenn Sie sich abmelden oder nach 30 Tagen.
+
 ## Vereinbarungen, die Sie erstellen
 
 Das PDF einer Vereinbarung wird in Ihrem Browser erstellt und bleibt dort, solange Sie es nicht teilen. Eine Kopie (das PDF und die Angaben darin) wird nur in zwei Fällen online gespeichert:

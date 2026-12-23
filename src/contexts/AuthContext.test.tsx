@@ -1,0 +1,45 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render } from "@testing-library/react";
+
+const { suite, clear } = vi.hoisted(() => ({
+  suite: { session: null as null | { user: { id: string; is_anonymous?: boolean } } },
+  clear: vi.fn(async () => {}),
+}));
+vi.mock("@unisim/sdk", () => ({
+  useUniversal: () => ({ supabase: {}, session: suite.session, loading: false }),
+  clearUnfinishedWork: clear,
+}));
+vi.mock("@/lib/supabase", () => ({ adoptLegacySession: async () => false }));
+
+import { AuthProvider } from "./AuthContext";
+
+const as = (id: string | null, anonymous = false) => {
+  suite.session = id ? { user: { id, is_anonymous: anonymous } } : null;
+};
+
+describe("the kept copy of unsaved work", () => {
+  beforeEach(() => clear.mockClear());
+
+  it("goes when someone signs out, on any page, or someone else signs in", () => {
+    as("ann");
+    const { rerender } = render(<AuthProvider>x</AuthProvider>);
+    expect(clear).not.toHaveBeenCalled();
+    as(null);
+    rerender(<AuthProvider>x</AuthProvider>);
+    expect(clear).toHaveBeenCalledExactlyOnceWith("exports");
+    as("bob");
+    rerender(<AuthProvider>x</AuthProvider>);
+    expect(clear).toHaveBeenCalledTimes(1);
+    as("cat");
+    rerender(<AuthProvider>x</AuthProvider>);
+    expect(clear).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays when work done signed out is followed by a sign-in", () => {
+    as("anon", true);
+    const { rerender } = render(<AuthProvider>x</AuthProvider>);
+    as("ann");
+    rerender(<AuthProvider>x</AuthProvider>);
+    expect(clear).not.toHaveBeenCalled();
+  });
+});

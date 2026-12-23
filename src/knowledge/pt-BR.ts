@@ -171,6 +171,8 @@ Sem entrar, tudo desta lista fica neste navegador, neste computador, e nada é e
 
 Seu logotipo, sua escolha de idioma, o último contato que você selecionou e, a menos que você os salve na sua conta, seus dados bancários ficam guardados neste navegador, neste computador. Eles não são salvos na sua conta.
 
+O que você digitou e não salvou também é copiado neste navegador, para poder ser oferecido de volta se a página fechar. A cópia é apagada quando você salva ou descarta o trabalho, quando sai da conta ou após 30 dias.
+
 ## Os contratos que você gera
 
 O PDF de um contrato é criado no seu navegador e fica nele, a menos que você o compartilhe. Uma cópia (o PDF e os dados nele) só é armazenada on-line em dois casos:

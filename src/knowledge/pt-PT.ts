@@ -171,6 +171,8 @@ Sem sessão iniciada, tudo desta lista fica neste navegador, neste computador, e
 
 O seu logótipo, a sua escolha de idioma, o último contacto que selecionou e, a menos que os guarde na sua conta, os seus dados bancários ficam memorizados neste navegador, neste computador. Não são guardados na sua conta.
 
+O que escreveu e não guardou também é copiado neste navegador, para lhe poder ser proposto de novo se a página fechar. A cópia é apagada quando guarda ou descarta o trabalho, quando termina sessão ou ao fim de 30 dias.
+
 ## Os contratos que gera
 
 O PDF de um contrato é criado no seu navegador e fica nele, a menos que o partilhe. Uma cópia (o PDF e os dados que contém) só é guardada online em dois casos:

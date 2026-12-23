@@ -156,6 +156,7 @@ export const ptBR: Messages = {
   "save.done": "Concluído",
   // Toasts
   "toast.saved": "Salvo com sucesso",
+  "toast.saveFailed": "Não foi possível salvar. Suas alterações continuam aqui: tente novamente.",
   "toast.detailsSaved": "Seus dados foram salvos",
   "toast.contactSaved": "salvo nos contatos",
   "toast.contactRemoved": "Contato removido",
@@ -172,6 +173,10 @@ export const ptBR: Messages = {
   "unsaved.desc": "Há alterações não salvas nesta seção. Deseja salvar ou descartar?",
   "unsaved.discard": "Descartar",
   "unsaved.save": "Salvar",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Você tem trabalho não salvo em \"{name}\" de {when}.",
+  "draft.restore": "Restaurar",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Carregando…",
   "public.loadErrorTitle": "Não foi possível carregar esta página",

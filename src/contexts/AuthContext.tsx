@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react'
 import { User, Session } from '@supabase/supabase-js'
-import { useUniversal } from '@unisim/sdk'
+import { clearUnfinishedWork, useUniversal } from '@unisim/sdk'
 import { adoptLegacySession } from '@/lib/supabase'
 import { BASE_PATH } from '@/lib/basePath'
 
@@ -45,6 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => false)
       .finally(() => setAdoption('done'))
   }, [providerLoading, supabase, session])
+
+  // Signing out happens in the suite's own menus, on any page, so watch the
+  // account itself: once someone has left, no copy of their unsaved work stays
+  // in this browser (pages/Index.tsx keeps it).
+  const userId = session?.user && session.user.is_anonymous !== true ? session.user.id : null
+  const lastUserId = useRef<string | null>(null)
+  useEffect(() => {
+    if (lastUserId.current && lastUserId.current !== userId) void clearUnfinishedWork('exports')
+    lastUserId.current = userId
+  }, [userId])
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })

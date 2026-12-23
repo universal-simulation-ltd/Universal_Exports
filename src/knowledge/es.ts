@@ -171,6 +171,8 @@ Sin iniciar sesión, todo lo de esta lista se guarda en este navegador de este o
 
 Su logotipo, su elección de idioma, el último contacto que eligió y, salvo que los guarde en su cuenta, sus datos bancarios se recuerdan en este navegador, en este ordenador. No se guardan en su cuenta.
 
+Lo que haya escrito sin guardar también se copia en este navegador, para poder ofrecérselo de nuevo si la página se cierra. La copia se borra cuando guarda o descarta el trabajo, cuando cierra sesión o a los 30 días.
+
 ## Los acuerdos que genera
 
 El PDF de un acuerdo se crea en su navegador y se queda ahí, salvo que usted lo comparta. Solo se guarda una copia en línea (el PDF y los datos que contiene) en dos casos:

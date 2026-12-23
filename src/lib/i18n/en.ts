@@ -157,6 +157,7 @@ export const en = {
   "save.done": "Done",
   // Toasts
   "toast.saved": "Saved successfully",
+  "toast.saveFailed": "Couldn't save. Your changes are still here: try again.",
   "toast.detailsSaved": "Your details saved",
   "toast.contactSaved": "saved to contacts",
   "toast.contactRemoved": "Contact removed",
@@ -173,6 +174,10 @@ export const en = {
   "unsaved.desc": "You have unsaved changes in this section. Would you like to save or discard them?",
   "unsaved.discard": "Discard",
   "unsaved.save": "Save",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "You have unsaved work in \"{name}\" from {when}.",
+  "draft.restore": "Restore",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Loading…",
   "public.loadErrorTitle": "Couldn't load this page",

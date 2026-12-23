@@ -51,6 +51,7 @@ interface MainContentProps {
   /** The whole editable project, for the "Save to desktop" backup in the agreement dialog. */
   currentProject: ProjectData;
   /** Restore a project imported from a desktop backup (loads it into the editor). */
+  onProjectDeleted?: (id: string) => void;
   onImportProject: (project: ProjectData) => void;
   showSavedList: boolean;
   onNavigate?: (docId: string) => void;
@@ -279,9 +280,11 @@ const HEADER_FOOTER = 180; // header + search + pagination + padding
 const SavedProjectsList = ({
   savedProjects,
   onLoadProject,
+  onProjectDeleted,
 }: {
   savedProjects: ProjectData[];
   onLoadProject: (project: ProjectData) => void;
+  onProjectDeleted?: (id: string) => void;
 }) => {
   const { t, tf, shortDate } = useDrafterI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -329,6 +332,7 @@ const SavedProjectsList = ({
     // (platform migration 0193), so a printed QR stops resolving — say so.
     if (!window.confirm(tf("main.deleteConfirm", { name }))) return;
     await deleteProject(id);
+    onProjectDeleted?.(id);
     const updated = projects.filter((p) => p.id !== id);
     setProjects(updated);
     toast.success(tf("main.deleted", { name }));
@@ -395,7 +399,10 @@ const SavedProjectsList = ({
                       savedSections: [...(p.savedSections ?? [])],
                       eboxyGenerated: false,
                     };
-                    await saveProject(duplicate);
+                    if (!(await saveProject(duplicate))) {
+                      toast.error(t("toast.saveFailed"));
+                      return;
+                    }
                     setProjects([...projects, duplicate]);
                     toast.success(tf("main.duplicated", { name: duplicate.name }));
                   }}
@@ -464,6 +471,7 @@ const MainContent = ({
   onSave,
   savedProjects,
   onLoadProject,
+  onProjectDeleted,
   currentProject,
   onImportProject,
   showSavedList,
@@ -495,7 +503,7 @@ const MainContent = ({
           <Button variant="outline" onClick={() => onCancelEdit?.(sectionId)}>
             <Undo2 className="mr-1.5 h-3.5 w-3.5" /> {t("main.makeNoChanges")}
           </Button>
-          <Button onClick={() => { onSave(); onLockSection?.(sectionId); }}>
+          <Button onClick={() => onLockSection?.(sectionId)}>
             <Key><CheckCircle2 /></Key> {t("lock.acceptLock")}
           </Button>
         </div>
@@ -504,7 +512,7 @@ const MainContent = ({
     return (
       <div className="flex gap-2 mt-2">
         <Button onClick={onSave}>{saveLabel}</Button>
-        <Button variant="outline" onClick={() => { onSave(); onLockSection?.(sectionId); }}>
+        <Button variant="outline" onClick={() => onLockSection?.(sectionId)}>
           <CheckCircle2 className="mr-1.5 h-4 w-4" /> {t("lock.acceptLock")}
         </Button>
       </div>
@@ -1699,7 +1707,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
 
 
   if (showSavedList) {
-    return <SavedProjectsList savedProjects={savedProjects} onLoadProject={onLoadProject} />;
+    return <SavedProjectsList savedProjects={savedProjects} onLoadProject={onLoadProject} onProjectDeleted={onProjectDeleted} />;
   }
 
   // ── Main content area ──
@@ -1988,9 +1996,10 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               })()}
 
               {/* Accept / Done button */}
-              {bothPartiesSet && !accepted && (
+              {/* Also after accepting, if it could not be stored then */}
+              {bothPartiesSet && !editingSections.has("project-overview") && (
                 <Button
-                  onClick={onAccept}
+                  onClick={accepted ? () => onLockSection?.("project-overview") : onAccept}
                   className="w-full"
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4" />

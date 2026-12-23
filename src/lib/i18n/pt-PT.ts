@@ -156,6 +156,7 @@ export const ptPT: Messages = {
   "save.done": "Concluído",
   // Toasts
   "toast.saved": "Guardado com sucesso",
+  "toast.saveFailed": "Não foi possível guardar. As suas alterações continuam aqui: tente novamente.",
   "toast.detailsSaved": "Os seus dados foram guardados",
   "toast.contactSaved": "guardado nos contactos",
   "toast.contactRemoved": "Contacto removido",
@@ -172,6 +173,10 @@ export const ptPT: Messages = {
   "unsaved.desc": "Tem alterações por guardar nesta secção. Pretende guardá-las ou descartá-las?",
   "unsaved.discard": "Descartar",
   "unsaved.save": "Guardar",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Tem trabalho por guardar em \"{name}\" de {when}.",
+  "draft.restore": "Restaurar",
   // Public pages (counter-sign, read-only view)
   "public.loading": "A carregar…",
   "public.loadErrorTitle": "Não foi possível carregar esta página",

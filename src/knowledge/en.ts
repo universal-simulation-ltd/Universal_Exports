@@ -171,6 +171,8 @@ Signed out, everything in this list is kept in this browser on this computer ins
 
 Your logo, your language choice, the last contact you picked and, unless you save them to your account, your bank details are remembered by this browser on this computer. They are not saved to your account.
 
+Work you have typed but not saved is also copied in this browser, so it can be offered back if the page closes. The copy goes when you save or discard the work, when you sign out, or after 30 days.
+
 ## Agreements you generate
 
 An agreement PDF is built in your browser and stays there unless you share it. A copy (the PDF and the details in it) is stored online in two cases only:

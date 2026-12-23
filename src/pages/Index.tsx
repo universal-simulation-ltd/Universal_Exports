@@ -2,17 +2,21 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import DocumentSidebar from "@/components/DocumentSidebar";
 import { sidebarItemLabel } from "@/lib/sidebarLabels";
-import { BottomSheet } from "@unisim/sdk";
+import { BottomSheet, useLeaveWarning, useUnfinishedWork } from "@unisim/sdk";
 import { ChevronUp, Menu } from "lucide-react";
 import MainContent from "@/components/MainContent";
 import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
+import UnfinishedWorkBanner from "@/components/UnfinishedWorkBanner";
 import { ProjectData, loadProjects, saveProject, createProjectId } from "@/lib/projectStore";
+import { projectSavedSince, unsavedSections, type ProjectDraft } from "@/lib/unsavedWork";
 import { DEMO_PROJECT, DEMO_YOUR_DETAILS, DEMO_OTHER_PARTY } from "@/lib/demoProject";
 import { toast } from "sonner";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CompanyDetails } from "@/lib/contactStore";
 import { useAuth } from "@/contexts/AuthContext";
+
+const NO_PROJECTS: ProjectData[] = [];
 
 const Index = () => {
   const location = useLocation();
@@ -34,6 +38,8 @@ const Index = () => {
   const [forms, setForms] = useState<Record<string, Record<string, string>>>({});
   // Snapshot of saved state to detect changes
   const [savedForms, setSavedForms] = useState<Record<string, Record<string, string>>>({});
+  // The sections the saved copy has locked: what cancelling an edit goes back to
+  const [savedLocks, setSavedLocks] = useState<Set<string>>(new Set());
   // Track sections that have been explicitly saved (even if empty)
   const [savedSections, setSavedSections] = useState<Set<string>>(new Set());
   // Track sections that have been accepted & locked
@@ -48,11 +54,13 @@ const Index = () => {
   // Whether the demo's "AI import" has been run (PDFs uploaded & extracted)
   const [demoImported, setDemoImported] = useState(false);
   // Saved projects list (loaded async)
-  const [savedProjects, setSavedProjects] = useState<ProjectData[]>([]);
+  const [loadedProjects, setLoadedProjects] = useState<ProjectData[]>([]);
 
   // Unsaved changes dialog
   const [dialogOpen, setDialogOpen] = useState(false);
   const pendingAction = useRef<() => void>(() => {});
+  // True when the question is about the whole project, not just the open section
+  const pendingLeavesProject = useRef(false);
 
   const { t } = useI18n();
   const isMobile = useIsMobile();
@@ -70,10 +78,39 @@ const Index = () => {
   // Saved projects: this browser's signed out, the account's signed in —
   // read again when that changes (a sign-in from Tune this app moves this
   // browser's deals into the account; lib/guestStore.ts).
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  // Whose projects those are. An anonymous session is nobody, as in the stores.
+  const ownerId = user && user.is_anonymous !== true ? user.id : null;
+  const [projectsOf, setProjectsOf] = useState<string | null | undefined>(undefined);
+  const projectsKnown = projectsOf === ownerId;
+  const savedProjects = projectsKnown ? loadedProjects : NO_PROJECTS;
+  const [failedLoads, setFailedLoads] = useState(0);
+  const owner = useRef(ownerId);
+  owner.current = ownerId;
+  const lastLoad = useRef(0);
+  // A list that could not be read changes nothing: it is not an empty one.
+  const refreshSavedProjects = useCallback(async () => {
+    const load = ++lastLoad.current;
+    const wanted = owner.current;
+    const projects = await loadProjects(wanted).catch(() => null);
+    if (load !== lastLoad.current) return;
+    if (!projects) {
+      setFailedLoads((n) => n + 1);
+      return;
+    }
+    setLoadedProjects(projects);
+    setProjectsOf(wanted);
+    setFailedLoads(0);
+  }, []);
   useEffect(() => {
-    loadProjects().then(setSavedProjects);
-  }, [user?.id]);
+    void refreshSavedProjects();
+  }, [ownerId, refreshSavedProjects]);
+  // Until they have been read once, try again: after 3 seconds, then less often.
+  useEffect(() => {
+    if (projectsKnown || !failedLoads) return;
+    const timer = setTimeout(() => void refreshSavedProjects(), Math.min(3000 * failedLoads, 30_000));
+    return () => clearTimeout(timer);
+  }, [projectsKnown, failedLoads, refreshSavedProjects]);
 
   // Handle navigation state from the landing page (preset project name or demo load)
   useEffect(() => {
@@ -87,10 +124,6 @@ const Index = () => {
     }
     navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const refreshSavedProjects = useCallback(() => {
-    loadProjects().then(setSavedProjects);
   }, []);
 
   const currentFormData = selectedDoc ? (forms[selectedDoc] || {}) : {};
@@ -111,43 +144,79 @@ const Index = () => {
     [projectId, projectName, role, forms, lockedSections, savedSections, eboxyGenerated],
   );
 
-  const hasUnsavedChanges = useCallback(() => {
-    if (!selectedDoc) return false;
-    const current = JSON.stringify(forms[selectedDoc] || {});
-    const saved = JSON.stringify(savedForms[selectedDoc] || {});
-    return current !== saved;
-  }, [selectedDoc, forms, savedForms]);
+  // Every section, not only the open one: Your details and Contacts open
+  // without asking, and leave typing behind them.
+  const unsaved = useMemo(() => unsavedSections(forms, savedForms), [forms, savedForms]);
+  const hasUnsavedChanges = unsaved.length > 0;
+
+  useLeaveWarning(hasUnsavedChanges);
+
+  // A copy of unsaved typing on this device, offered after a crash or a closed
+  // tab. Signing out clears it (contexts/AuthContext.tsx).
+  const found = useUnfinishedWork<ProjectDraft>({
+    app: "exports",
+    unsaved: hasUnsavedChanges,
+    version: currentProject,
+    snapshot: () => ({
+      project: currentProject,
+      section: selectedDoc && unsaved.includes(selectedDoc) ? selectedDoc : unsaved[0] ?? null,
+    }),
+    savedSince: (value, at) => projectSavedSince(savedProjects, value, at),
+    owner: ownerId,
+    // Typing is copied even while the saved projects can't be read; an older
+    // copy is only offered below, once they have been.
+    ready: !authLoading && (projectsKnown || hasUnsavedChanges),
+  });
+  const draft = found && projectsKnown && !projectSavedSince(savedProjects, found.value, found.savedAt) ? found : null;
+
+  const openProjectId = useRef(projectId);
+  openProjectId.current = projectId;
+
+  // Stores the whole project, then marks `sections` saved (and `lock` locked).
+  // Nothing is marked, or its unsaved copy dropped, until it really is stored.
+  const store = useCallback(async (sections: string[], message: MessageKey, lock?: string): Promise<boolean> => {
+    const project: ProjectData = {
+      ...currentProject,
+      lockedSections: Array.from(new Set([...currentProject.lockedSections, ...(lock ? [lock] : [])])),
+      savedSections: Array.from(new Set([...currentProject.savedSections, ...sections])),
+    };
+    if (!(await saveProject(project).catch(() => false))) {
+      toast.error(t("toast.saveFailed"));
+      return false;
+    }
+    void refreshSavedProjects();
+    if (openProjectId.current === project.id) {
+      setSavedForms(project.forms);
+      setSavedLocks(new Set(project.lockedSections));
+      setSavedSections((prev) => new Set([...prev, ...sections]));
+      if (lock) {
+        setLockedSections((prev) => new Set(prev).add(lock));
+        setEditingSections((prev) => {
+          const next = new Set(prev);
+          next.delete(lock);
+          return next;
+        });
+      }
+    }
+    toast.success(t(message));
+    return true;
+  }, [currentProject, refreshSavedProjects, t]);
 
   const handleSave = useCallback(() => {
-    if (!selectedDoc) return;
-    const updatedSavedForms = { ...savedForms, [selectedDoc]: { ...(forms[selectedDoc] || {}) } };
-    setSavedForms(updatedSavedForms);
-    setSavedSections((prev) => new Set(prev).add(selectedDoc));
+    if (selectedDoc) void store([selectedDoc], "toast.saved");
+  }, [selectedDoc, store]);
 
-    const project: ProjectData = {
-      id: projectId,
-      name: projectName,
-      createdAt: new Date().toISOString(),
-      role: role,
-      forms: { ...forms },
-      lockedSections: Array.from(lockedSections),
-      savedSections: Array.from(new Set([...savedSections, selectedDoc])),
-      eboxyGenerated,
-    };
-    saveProject(project).then(refreshSavedProjects);
-    toast.success(t("toast.saved"));
-  }, [selectedDoc, forms, savedForms, projectId, projectName, role, lockedSections, savedSections, eboxyGenerated, refreshSavedProjects, t]);
-
-  const tryNavigate = useCallback((action: () => void) => {
-    if (hasUnsavedChanges()) {
+  const tryNavigate = useCallback((action: () => void, leavesProject = false) => {
+    if (leavesProject ? hasUnsavedChanges : selectedDoc && unsaved.includes(selectedDoc)) {
       pendingAction.current = action;
+      pendingLeavesProject.current = leavesProject;
       // On a phone the question would open under the menu's sheet: shut it.
       closeMenuOnMobile();
       setDialogOpen(true);
     } else {
       action();
     }
-  }, [hasUnsavedChanges, closeMenuOnMobile]);
+  }, [hasUnsavedChanges, unsaved, selectedDoc, closeMenuOnMobile]);
 
   // On the import page you can't move on until the documents are uploaded —
   // we want the user to confirm the total deal price and import first.
@@ -181,7 +250,7 @@ const Index = () => {
       setSelectedDoc("new-project");
       setShowSavedList(false);
       closeMenuOnMobile();
-    });
+    }, true);
   }, [tryNavigate, closeMenuOnMobile, importNotDone, t]);
 
   const handleConfirmNewProject = useCallback(() => {
@@ -193,6 +262,7 @@ const Index = () => {
     setSelectedDoc(null);
     setForms({});
     setSavedForms({});
+    setSavedLocks(new Set());
     setSavedSections(new Set());
     setLockedSections(new Set());
     setEditingSections(new Set());
@@ -205,30 +275,8 @@ const Index = () => {
   }, []);
 
   const handleLockSection = useCallback((sectionId: string) => {
-    const updatedSavedForms = { ...savedForms, [sectionId]: { ...(forms[sectionId] || {}) } };
-    setSavedForms(updatedSavedForms);
-    setSavedSections((prev) => new Set(prev).add(sectionId));
-    const nextLocked = new Set(lockedSections).add(sectionId);
-    setLockedSections(nextLocked);
-    setEditingSections((prev) => {
-      const next = new Set(prev);
-      next.delete(sectionId);
-      return next;
-    });
-
-    const project: ProjectData = {
-      id: projectId,
-      name: projectName,
-      createdAt: new Date().toISOString(),
-      role,
-      forms: { ...forms },
-      lockedSections: Array.from(nextLocked),
-      savedSections: Array.from(new Set([...savedSections, sectionId])),
-      eboxyGenerated,
-    };
-    saveProject(project).then(refreshSavedProjects);
-    toast.success(t("lock.accepted"));
-  }, [forms, savedForms, projectId, projectName, role, lockedSections, savedSections, eboxyGenerated, refreshSavedProjects, t]);
+    void store([sectionId], "lock.accepted", sectionId);
+  }, [store]);
 
   const handleUnlockSection = useCallback((sectionId: string) => {
     setLockedSections((prev) => {
@@ -245,21 +293,21 @@ const Index = () => {
 
   const handleCancelEdit = useCallback((sectionId: string) => {
     setForms((prev) => ({ ...prev, [sectionId]: { ...(savedForms[sectionId] || {}) } }));
-    setLockedSections((prev) => new Set(prev).add(sectionId));
+    if (savedLocks.has(sectionId)) setLockedSections((prev) => new Set(prev).add(sectionId));
     setEditingSections((prev) => {
       const next = new Set(prev);
       next.delete(sectionId);
       return next;
     });
-  }, [savedForms]);
+  }, [savedForms, savedLocks]);
 
   const handleLoadProjects = useCallback(() => {
     tryNavigate(() => {
-      refreshSavedProjects();
+      void refreshSavedProjects();
       setSelectedDoc(null);
       setShowSavedList(true);
       closeMenuOnMobile();
-    });
+    }, true);
   }, [tryNavigate, refreshSavedProjects, closeMenuOnMobile]);
 
   const handleLoadProject = useCallback((project: ProjectData) => {
@@ -268,6 +316,7 @@ const Index = () => {
     setRole((project.role as "buyer" | "seller" | "") ?? "");
     setForms(project.forms);
     setSavedForms(project.forms);
+    setSavedLocks(new Set(project.lockedSections ?? []));
     setLockedSections(new Set(project.lockedSections ?? []));
     setSavedSections(new Set(project.savedSections ?? []));
     setEboxyGenerated(project.eboxyGenerated ?? false);
@@ -277,6 +326,24 @@ const Index = () => {
     setShowSavedList(false);
     setLoadCounter((c) => c + 1);
   }, []);
+
+  const handleRestoreDraft = useCallback(async () => {
+    const found = await draft?.restore();
+    if (!found) return;
+    const { project, section } = found;
+    const stored = savedProjects.find((p) => p.id === project.id);
+    handleLoadProject(project);
+    // Only what is really stored counts as saved.
+    setSavedForms(stored?.forms ?? {});
+    setSavedLocks(new Set(stored?.lockedSections ?? []));
+    // A section unlocked to be edited keeps its way back to locked.
+    setEditingSections(new Set((stored?.lockedSections ?? []).filter((id) => !project.lockedSections.includes(id))));
+    const isDemo = project.id === DEMO_PROJECT.id;
+    setDemoParties(isDemo ? { yourDetails: DEMO_YOUR_DETAILS as CompanyDetails, otherParty: DEMO_OTHER_PARTY as CompanyDetails } : null);
+    setDemoImported(isDemo);
+    setSelectedDoc(section);
+    closeMenuOnMobile();
+  }, [draft, savedProjects, handleLoadProject, closeMenuOnMobile]);
 
   // Step 1 — load the demo "shell": parties & catalogue are ready, but no documents
   // have been imported yet. The user clicks "Upload PDFs" on the Universal Exports AI
@@ -288,6 +355,7 @@ const Index = () => {
     setRole(DEMO_PROJECT.role as "buyer" | "seller" | "");
     setForms({});
     setSavedForms({});
+    setSavedLocks(new Set());
     setLockedSections(new Set());
     setSavedSections(new Set());
     setEboxyGenerated(false);
@@ -307,6 +375,7 @@ const Index = () => {
   const handleRunDemoImport = useCallback(() => {
     setForms(DEMO_PROJECT.forms);
     setSavedForms(DEMO_PROJECT.forms);
+    setSavedLocks(new Set(DEMO_PROJECT.lockedSections));
     setLockedSections(new Set(DEMO_PROJECT.lockedSections));
     setSavedSections(new Set(DEMO_PROJECT.savedSections));
     setEboxyGenerated(DEMO_PROJECT.eboxyGenerated);
@@ -342,9 +411,8 @@ const Index = () => {
   const handleAccept = useCallback(() => {
     setAccepted(true);
     setSelectedDoc(null);
-    setLockedSections((prev) => new Set(prev).add("project-overview"));
-    setSavedSections((prev) => new Set(prev).add("project-overview"));
-  }, []);
+    handleLockSection("project-overview");
+  }, [handleLockSection]);
 
   // Check if any basic project data exists (transaction/shipment)
   const hasBasicData = useMemo(() => {
@@ -431,6 +499,14 @@ const Index = () => {
     // the logo and the profile button; full height, the sidebar on its left
     // edge. On a phone it fills the screen (James, 2026-11-10).
     <div className="h-full w-full max-w-7xl mx-auto flex flex-col bg-background md:px-6 md:py-4">
+      {draft && (
+        <UnfinishedWorkBanner
+          name={draft.value.project.name}
+          savedAt={draft.savedAt}
+          onRestore={() => void handleRestoreDraft()}
+          onDiscard={draft.dismiss}
+        />
+      )}
       <div className="flex w-full flex-1 min-h-0 bg-card overflow-hidden relative md:rounded-lg md:border md:border-border md:shadow-xs">
         {/* Wider screens: the sidebar on the workspace's left edge, folding
             to a rail. A phone: the same list in a sheet from the foot of the
@@ -479,6 +555,7 @@ const Index = () => {
           savedProjects={savedProjects}
           onLoadProject={handleLoadProject}
           currentProject={currentProject}
+          onProjectDeleted={(id) => { if (draft?.value.project.id === id) draft.dismiss(); }}
           onImportProject={handleLoadProject}
           showSavedList={showSavedList}
           onNavigate={handleSelectDoc}
@@ -539,7 +616,11 @@ const Index = () => {
         onCancel={() => setDialogOpen(false)}
         onDiscard={() => {
           setDialogOpen(false);
-          if (selectedDoc) {
+          // Unsaved turns false in the same render the section closes in, or
+          // the unsaved copy would be kept as if the page had crashed.
+          if (pendingLeavesProject.current) {
+            setForms(savedForms);
+          } else if (selectedDoc) {
             setForms((prev) => ({
               ...prev,
               [selectedDoc]: { ...(savedForms[selectedDoc] || {}) },
@@ -547,10 +628,10 @@ const Index = () => {
           }
           pendingAction.current();
         }}
-        onSave={() => {
-          handleSave();
+        onSave={async () => {
+          const action = pendingAction.current;
           setDialogOpen(false);
-          pendingAction.current();
+          if (await store(unsaved, "toast.saved")) action();
         }}
       />
     </div>

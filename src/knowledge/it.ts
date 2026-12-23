@@ -171,6 +171,8 @@ Senza accesso, tutto ciò che è in questo elenco resta in questo browser su que
 
 Il tuo logo, la lingua scelta, l'ultimo contatto selezionato e, a meno che tu non le salvi nel tuo account, le tue coordinate bancarie vengono ricordati da questo browser su questo computer. Non vengono salvati nel tuo account.
 
+Anche ciò che hai scritto senza salvarlo viene copiato in questo browser, così può esserti riproposto se la pagina si chiude. La copia viene eliminata quando salvi o scarti il lavoro, quando esci dall'account o dopo 30 giorni.
+
 ## Gli accordi che generi
 
 Il PDF di un accordo viene creato nel tuo browser e resta lì, a meno che tu non lo condivida. Una copia (il PDF e i dati che contiene) viene salvata online solo in due casi:

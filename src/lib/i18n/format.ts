@@ -21,3 +21,12 @@ export function formatLongDate(lang: string, date: Date): string {
     return date.toDateString();
   }
 }
+
+/** A date and time ("23 Dec 2026, 14:05") in the app's language. */
+export function formatDateTime(lang: string, date: Date): string {
+  try {
+    return new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  } catch {
+    return date.toLocaleString();
+  }
+}

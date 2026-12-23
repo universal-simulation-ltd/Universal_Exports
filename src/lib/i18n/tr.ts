@@ -156,6 +156,7 @@ export const tr: Messages = {
   "save.done": "Bitti",
   // Toasts
   "toast.saved": "Başarıyla kaydedildi",
+  "toast.saveFailed": "Kaydedilemedi. Değişiklikleriniz hâlâ burada: tekrar deneyin.",
   "toast.detailsSaved": "Bilgileriniz kaydedildi",
   "toast.contactSaved": "kişilere kaydedildi",
   "toast.contactRemoved": "Kişi kaldırıldı",
@@ -172,6 +173,10 @@ export const tr: Messages = {
   "unsaved.desc": "Bu bölümde kaydedilmemiş değişiklikler var. Kaydetmek mi yoksa vazgeçmek mi istersiniz?",
   "unsaved.discard": "Vazgeç",
   "unsaved.save": "Kaydet",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "\"{name}\" projesinde kaydedilmemiş çalışmanız var ({when}).",
+  "draft.restore": "Geri yükle",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Yükleniyor…",
   "public.loadErrorTitle": "Bu sayfa yüklenemedi",

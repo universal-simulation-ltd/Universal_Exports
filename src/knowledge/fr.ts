@@ -171,6 +171,8 @@ Sans connexion, tout ce qui figure dans cette liste est conservé dans ce naviga
 
 Votre logo, votre choix de langue, le dernier contact que vous avez sélectionné et, sauf si vous les enregistrez dans votre compte, vos coordonnées bancaires sont mémorisés par ce navigateur sur cet ordinateur. Ils ne sont pas enregistrés dans votre compte.
 
+Ce que vous avez saisi sans l'enregistrer est aussi copié dans ce navigateur, afin de pouvoir vous être proposé à nouveau si la page se ferme. La copie est supprimée lorsque vous enregistrez ou abandonnez ce travail, lorsque vous vous déconnectez, ou après 30 jours.
+
 ## Les accords que vous générez
 
 Le PDF d'un accord est produit dans votre navigateur et y reste, sauf si vous le partagez. Une copie (le PDF et les informations qu'il contient) n'est stockée en ligne que dans deux cas :

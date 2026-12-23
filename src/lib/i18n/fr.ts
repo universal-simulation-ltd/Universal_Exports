@@ -155,6 +155,7 @@ export const fr: Messages = {
   "save.done": "Terminé",
   // Toasts
   "toast.saved": "Enregistré avec succès",
+  "toast.saveFailed": "Échec de l'enregistrement. Vos modifications sont toujours là : réessayez.",
   "toast.detailsSaved": "Vos coordonnées enregistrées",
   "toast.contactSaved": "enregistré dans les contacts",
   "toast.contactRemoved": "Contact supprimé",
@@ -171,6 +172,10 @@ export const fr: Messages = {
   "unsaved.desc": "Vous avez des modifications non enregistrées. Voulez-vous les enregistrer ou les abandonner ?",
   "unsaved.discard": "Abandonner",
   "unsaved.save": "Enregistrer",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Vous avez un travail non enregistré dans « {name} » du {when}.",
+  "draft.restore": "Restaurer",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Chargement…",
   "public.loadErrorTitle": "Impossible de charger cette page",

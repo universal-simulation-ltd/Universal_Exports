@@ -43,11 +43,13 @@ export function readGuest<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeGuest(key: string, value: unknown): void {
+/** False when it could not be kept (storage full or blocked). */
+export function writeGuest(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    /* storage full or blocked: kept in memory for this visit */
+    return false
   }
 }
 

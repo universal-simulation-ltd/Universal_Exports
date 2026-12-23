@@ -155,6 +155,7 @@ export const es: Messages = {
   "save.done": "Listo",
   // Toasts
   "toast.saved": "Guardado con éxito",
+  "toast.saveFailed": "No se pudo guardar. Sus cambios siguen aquí: inténtelo de nuevo.",
   "toast.detailsSaved": "Sus datos guardados",
   "toast.contactSaved": "guardado en contactos",
   "toast.contactRemoved": "Contacto eliminado",
@@ -171,6 +172,10 @@ export const es: Messages = {
   "unsaved.desc": "Tiene cambios sin guardar. ¿Desea guardar o descartar?",
   "unsaved.discard": "Descartar",
   "unsaved.save": "Guardar",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Tiene trabajo sin guardar en «{name}» del {when}.",
+  "draft.restore": "Restaurar",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Cargando…",
   "public.loadErrorTitle": "No se ha podido cargar esta página",

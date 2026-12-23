@@ -155,6 +155,7 @@ export const de: Messages = {
   "save.done": "Fertig",
   // Toasts
   "toast.saved": "Erfolgreich gespeichert",
+  "toast.saveFailed": "Speichern fehlgeschlagen. Ihre Änderungen sind noch da: Versuchen Sie es erneut.",
   "toast.detailsSaved": "Ihre Daten gespeichert",
   "toast.contactSaved": "in Kontakten gespeichert",
   "toast.contactRemoved": "Kontakt entfernt",
@@ -171,6 +172,10 @@ export const de: Messages = {
   "unsaved.desc": "Sie haben ungespeicherte Änderungen. Möchten Sie speichern oder verwerfen?",
   "unsaved.discard": "Verwerfen",
   "unsaved.save": "Speichern",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Sie haben nicht gespeicherte Arbeit in „{name}“ vom {when}.",
+  "draft.restore": "Wiederherstellen",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Wird geladen …",
   "public.loadErrorTitle": "Diese Seite konnte nicht geladen werden",

@@ -155,6 +155,7 @@ export const it: Messages = {
   "save.done": "Fatto",
   // Toasts
   "toast.saved": "Salvato con successo",
+  "toast.saveFailed": "Salvataggio non riuscito. Le modifiche sono ancora qui: riprova.",
   "toast.detailsSaved": "I tuoi dati salvati",
   "toast.contactSaved": "salvato nei contatti",
   "toast.contactRemoved": "Contatto rimosso",
@@ -171,6 +172,10 @@ export const it: Messages = {
   "unsaved.desc": "Hai modifiche non salvate. Vuoi salvare o scartare?",
   "unsaved.discard": "Scarta",
   "unsaved.save": "Salva",
+
+  // A copy of unsaved work found on this device
+  "draft.found": "Hai del lavoro non salvato in \"{name}\" del {when}.",
+  "draft.restore": "Ripristina",
   // Public pages (counter-sign, read-only view)
   "public.loading": "Caricamento…",
   "public.loadErrorTitle": "Impossibile caricare questa pagina",
