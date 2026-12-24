@@ -29,6 +29,7 @@ vi.mock("@unisim/sdk", () => ({
   buttonClass: (rank?: string, size?: string) => ["u-btn", rank && `u-btn--${rank}`, size && `u-btn--${size}`].filter(Boolean).join(" "),
   UnisimQr: () => null,
   useDefaultView: () => ({ defaultView: "mobile", buttonProps: () => ({}), tap: () => {} }),
+  useScrollHint: () => ({ ref: () => {}, style: {}, className: "", more: { start: false, end: false } }),
   useLanguage: () => ({ language: "en-gb" }),
   languageFallbacks: (l: string) => [l, "en"],
 }));
