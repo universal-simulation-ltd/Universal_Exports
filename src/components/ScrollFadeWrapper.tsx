@@ -32,7 +32,7 @@ const ScrollFadeWrapper = ({ children, className }: ScrollFadeWrapperProps) => {
   }, [checkScroll]);
 
   return (
-    <div className="relative flex-1 flex flex-col min-h-0">
+    <div className="relative flex-1 flex flex-col min-h-0 min-w-0">
       <div ref={ref} className={cn(className)}>
         {children}
       </div>

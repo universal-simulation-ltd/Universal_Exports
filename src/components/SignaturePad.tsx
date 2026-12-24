@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, Upload, Trash2, Smartphone, CheckCircle2 } from "lucide-react";
-import { UnisimQr, useDefaultView } from "@unisim/sdk";
+import { UnisimQr, useDefaultView, useScrollHint } from "@unisim/sdk";
 import { supabase } from "@/lib/supabase";
 import { BASE_PATH } from "@/lib/basePath";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -51,6 +51,8 @@ const SignaturePad = ({ value, onChange: onChangeProp, attestation, onAttestatio
   // When the drafter is already on a phone there's no point offering the
   // "scan a QR to sign on your phone" handoff — they can just draw directly.
   const isMobile = useIsMobile();
+  // The buttons scroll, with a fade, when a language's words are wider than the phone.
+  const tabsHint = useScrollHint<HTMLDivElement>();
   const { t, lang } = useI18n();
   // Any new signature other than a checked phone one drops the attestation.
   const onChange = useCallback((v: string) => {
@@ -240,7 +242,7 @@ const SignaturePad = ({ value, onChange: onChangeProp, attestation, onAttestatio
       <div className="flex flex-wrap items-center gap-2">
         {/* The suite's tray tabs (SDK 0.216): aria-pressed selects, and
             buttonProps' data-default-view draws the opens-here dot. */}
-        <div className="u-tabs" role="group">
+        <div ref={tabsHint.ref} style={tabsHint.style} className="u-tabs" role="group">
         {!isMobile && (
           <button
             type="button"

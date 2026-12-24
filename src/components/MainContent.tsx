@@ -2513,7 +2513,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           return (
             <div className="space-y-5">
               <Collapsible open={agreementChecklistOpen} onOpenChange={setAgreementChecklistOpen} className="space-y-5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="text-base font-semibold text-foreground">{t("eboxy.title")}</h2>
                   <CollapsibleTrigger asChild>
                     <Button variant="ghost" size="sm" className="[&[data-state=open]>svg]:rotate-180">
@@ -2527,8 +2527,8 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                     {t("agree.intro")}
                   </p>
 
-              {/* Summary */}
-              <div className="flex gap-3 text-sm">
+              {/* Summary: wraps, as the longer languages need more than a phone's width */}
+              <div className="flex flex-wrap gap-x-3 gap-y-2 text-sm">
                 <ValueChip tone="good" label={passed.length}>{t("agree.passed")}</ValueChip>
                 <ValueChip tone="crit" label={warnings.length}>{tp("agree.discrepancies", warnings.length)}</ValueChip>
                 <ValueChip label={missing.length}>{t("agree.missing")}</ValueChip>
@@ -2564,7 +2564,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               {providedDocuments.length > 0 && (
                 <div className="max-w-lg space-y-2">
                   <h3 className="text-sm font-semibold text-foreground">{t("agree.docsProvided")}</h3>
-                  <div className="overflow-hidden rounded-lg border border-border">
+                  <div className="overflow-x-auto rounded-lg border border-border">
                     <table className="w-full text-sm">
                       <thead className="bg-muted/50 text-xs text-muted-foreground">
                         <tr>
