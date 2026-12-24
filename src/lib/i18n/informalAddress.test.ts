@@ -58,8 +58,17 @@ function formalSpanish(text: string): string[] {
   return ES_FORMAL.flatMap((re) => [...text.matchAll(re)].map((m) => text.slice(m.index, m.index + 60).trim()));
 }
 
-/** The other party's email is a letter to someone else: it stays formal. */
-const LETTERS = /^cs\.mail/;
+/**
+ * What the OTHER party reads: the email asking them to counter-sign, and the
+ * pages its link opens. They are business contacts, so it is Sie and usted
+ * (James, 2026-12-24). The signature pad and the phone page (pad.*,
+ * mobileSign.*) are used by both sides, so those address nobody.
+ */
+const TO_OTHERS =
+  /^(?:cs\.mail|sign\.|view\.|public\.|audit\.|verify\.|together\.(?:senderHere|signerNote|left$|pointedHere))/;
+const BOTH_SIDES = /^(?:pad|mobileSign)\./;
+const DE_INFORMAL = /(?<!\p{L})(?:du|dich|dir|dein(?:e[mnrs]?)?|euch|eure?[mnrs]?)(?!\p{L})/iu;
+const ES_INFORMAL = /(?<!\p{L})(?:tú|tus?|te|ti|contigo|tienes|puedes|has|estás|quieres|necesitas|sigues)(?!\p{L})/iu;
 
 /**
  * Formal-looking wording that is really about someone or something else: where
@@ -74,7 +83,6 @@ const ALLOWED: Record<"de" | "es", [where: string, start: string][]> = {
     ["together.theirSignature", "Ihre Unterschrift, während sie sie zeichnet"],
     // they: the details, the PDFs, the evidence just mentioned
     ["bank.cloudSyncOnHint", "Sie werden in deiner Universal ID gespeichert"],
-    ["audit.notice", "Sie werden nie öffentlich angezeigt."],
     ["guide how-universal-exports-works", "Sie werden nicht zur Erstellung an einen anderen Ort"],
     ["guide your-data-and-privacy", "Sie werden nicht in deinem Konto gespeichert."],
     ["guide your-data-and-privacy", "Sie werden nur euch beiden gezeigt"],
@@ -89,7 +97,7 @@ const ALLOWED: Record<"de" | "es", [where: string, start: string][]> = {
 
 type Entry = [where: string, text: string];
 const strings = (messages: Record<string, string>): Entry[] =>
-  Object.entries(messages).filter(([key]) => !LETTERS.test(key));
+  Object.entries(messages).filter(([key]) => !TO_OTHERS.test(key));
 const guides = (articles: Article[]): Entry[] =>
   articles.map((a) => [`guide ${a.id}`, [a.title, a.summary, a.group, a.body].join("\n")]);
 
@@ -109,9 +117,15 @@ describe("the app says du and tú", () => {
     expect(check("es", [...strings(es), ...guides(guidesEs)])).toEqual([]);
   });
 
-  it("the German email to the other party stays formal", () => {
-    expect(de["cs.mailSubject"]).toContain("unterschreiben Sie");
+  it("what the other party reads is formal", () => {
+    const informal = (messages: Record<string, string>, re: RegExp) =>
+      Object.entries(messages).filter(([key, text]) => (TO_OTHERS.test(key) || BOTH_SIDES.test(key)) && re.test(text));
+    expect(informal(de, DE_INFORMAL)).toEqual([]);
+    expect(informal(es, ES_INFORMAL)).toEqual([]);
     expect(de["cs.mailOpen"]).toContain("Ihrem Telefon");
+    expect(es["cs.mailOpen"]).toContain("su teléfono");
+    expect(informal({ "sign.planted": "Bitte prüfe deine Angaben." }, DE_INFORMAL)).toHaveLength(1);
+    expect(informal({ "sign.planted": "Comprueba tus datos." }, ES_INFORMAL)).toHaveLength(1);
   });
 
   it("catches formal address when it is planted", () => {
