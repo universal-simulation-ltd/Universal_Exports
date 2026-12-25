@@ -13,7 +13,8 @@ import { DEMO_PROJECT, DEMO_YOUR_DETAILS, DEMO_OTHER_PARTY } from "@/lib/demoPro
 import { toast } from "sonner";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { CompanyDetails } from "@/lib/contactStore";
+import { loadYourDetails, saveYourDetails, type CompanyDetails } from "@/lib/contactStore";
+import { projectFromHandoff, takeHandoff } from "@/lib/invoicesHandoff";
 import { useAuth } from "@/contexts/AuthContext";
 
 const NO_PROJECTS: ProjectData[] = [];
@@ -348,6 +349,46 @@ const Index = () => {
     setSelectedDoc(section);
     closeMenuOnMobile();
   }, [draft, savedProjects, handleLoadProject, closeMenuOnMobile]);
+
+  // A document sent over from Universal Invoices (lib/invoicesHandoff.ts)
+  // becomes a new project, saved at once. Taken once, after we know who is here.
+  useEffect(() => {
+    if (authLoading) return;
+    const sent = takeHandoff();
+    if (!sent) return;
+    if (sent === "unreadable") { toast.error(t("invoices.failed")); return; }
+    if (sent.accountId !== ownerId) { toast.error(t("invoices.otherAccount")); return; }
+    void (async () => {
+      const id = createProjectId();
+      const { name, forms: brought, otherParty, issuer } = projectFromHandoff(sent.document, id);
+      const project: ProjectData = {
+        id,
+        name,
+        createdAt: new Date().toISOString(),
+        role: "seller",
+        forms: { ...brought, "other-party": { ...otherParty } as Record<string, string> },
+        lockedSections: [],
+        savedSections: [],
+        eboxyGenerated: false,
+      };
+      // Your details are only filled where there are none: never overwritten.
+      try {
+        if (issuer.registeredName && !(await loadYourDetails()).registeredName.trim()) await saveYourDetails(issuer);
+      } catch { /* the deal still comes in */ }
+      const stored = await saveProject(project).catch(() => false);
+      handleLoadProject(project);
+      // The editor read your details before they were filled in: mount it again.
+      setResetKey((k) => k + 1);
+      if (!stored) {
+        setSavedForms({});
+        toast.error(t("toast.saveFailed"));
+        return;
+      }
+      void refreshSavedProjects();
+      toast.success(t("invoices.done").replace("{number}", sent.document.number || name));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when auth is known
+  }, [authLoading]);
 
   // Step 1 — load the demo "shell": parties & catalogue are ready, but no documents
   // have been imported yet. The user clicks "Upload PDFs" on the Universal Exports AI

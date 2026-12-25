@@ -16,6 +16,7 @@ import {
   updateCatalogueProduct,
   catalogueDisplayTitle,
 } from "@/lib/productCatalogueStore";
+import { ownProducts } from "@/lib/invoicesHandoff";
 import { toast } from "sonner";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
 
@@ -70,6 +71,10 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
   const [editProduct, setEditProduct] = useState({ code: "", hsCode: "", name: "", description: "", unitPrice: "", vatPercent: "" });
 
   const lines = parseLines(formData);
+  // Products the project carries itself (brought from Universal Invoices):
+  // edited and removed in the project, not in the catalogue.
+  const own = ownProducts({ "product-details": formData });
+  const setOwn = (next: CatalogueProduct[]) => onFieldChange("ownProducts", JSON.stringify(next));
 
   const updateLines = useCallback(
     (newLines: LineItem[]) => {
@@ -105,13 +110,16 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
   }, [newProduct, lines, updateLines, refreshCatalogue, t, tf]);
 
   const handleRemoveFromCatalogue = useCallback(async (id: string) => {
-    await removeFromCatalogue(id);
-    refreshCatalogue();
+    if (own.some((p) => p.id === id)) setOwn(own.filter((p) => p.id !== id));
+    else {
+      await removeFromCatalogue(id);
+      refreshCatalogue();
+    }
     // Also remove any line items using this product
     const updated = lines.filter((l) => l.catalogueId !== id);
     updateLines(updated);
     toast.success(t("product.removed"));
-  }, [lines, updateLines, refreshCatalogue, t]);
+  }, [lines, own, updateLines, refreshCatalogue, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLine = useCallback((productId: string) => {
     const updated = [...lines, { catalogueId: productId, units: "1", discount: "", discountAmount: "" }];
@@ -229,13 +237,17 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
                           <div className="flex gap-1">
                             <Button size="sm" onClick={async () => {
                               if (!editProduct.name.trim()) { toast.error(t("product.nameRequired")); return; }
-                              await updateCatalogueProduct({
+                              const changed = {
                                 id: p.id, code: editProduct.code, hsCode: editProduct.hsCode,
                                 name: editProduct.name, description: editProduct.description,
                                 unitPrice: parseFloat(editProduct.unitPrice) || 0,
                                 vatPercent: parseFloat(editProduct.vatPercent) || 0,
-                              });
-                              refreshCatalogue();
+                              };
+                              if (own.some((o) => o.id === p.id)) setOwn(own.map((o) => (o.id === p.id ? changed : o)));
+                              else {
+                                await updateCatalogueProduct(changed);
+                                refreshCatalogue();
+                              }
                               setEditingId(null);
                               toast.success(t("product.updated"));
                             }}>

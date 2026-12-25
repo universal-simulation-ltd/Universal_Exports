@@ -13,6 +13,7 @@ import { ArrowRight, ArrowLeft, FileCheck, Upload, Wand2, Save, UserPlus, Trash2
 import TooltipLabel from "@/components/TooltipLabel";
 import ProductDetails from "@/components/ProductDetails";
 import LcDateNotes from "@/components/LcDateNotes";
+import { ownProducts } from "@/lib/invoicesHandoff";
 import CustomsLookup from "@/components/CustomsLookup";
 import ExportAgreementWorkflow from "@/components/ExportAgreementWorkflow";
 import CompanyNumberLookup from "@/components/CompanyNumberLookup";
@@ -606,7 +607,7 @@ const MainContent = ({
   const foldId = useId();
 
   // Product catalogue (for totals)
-  const [catalogue, setCatalogue] = useState<import("@/lib/productCatalogueStore").CatalogueProduct[]>([]);
+  const [storedCatalogue, setCatalogue] = useState<import("@/lib/productCatalogueStore").CatalogueProduct[]>([]);
 
   useEffect(() => {
     // Merge rather than overwrite: this resolves async, so a plain set would
@@ -624,6 +625,10 @@ const MainContent = ({
   // Your details (for setup)
   const [yourDetails, setYourDetails] = useState<CompanyDetails>(emptyDetails());
   // Other party details (for setup)
+  // Lines brought from Universal Invoices carry their own products, in the project.
+  const brought = useMemo(() => ownProducts(allForms), [allForms]);
+  const catalogue = useMemo(() => [...brought, ...storedCatalogue], [brought, storedCatalogue]);
+  const productFormExtras = useMemo(() => [...brought, ...(demoParties ? DEMO_CATALOGUE : [])], [brought, demoParties]);
   const savedParty = allForms["other-party"];
   const otherParty = useMemo<CompanyDetails>(() => ({ ...emptyCompany(), ...savedParty }), [savedParty]);
   const setOtherParty = onPartyChange;
@@ -2962,7 +2967,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           </div>
         ) : (
         <div className="space-y-5">
-          <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} onSave={onSave} extraCatalogue={demoParties ? DEMO_CATALOGUE : undefined} />
+          <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} onSave={onSave} extraCatalogue={productFormExtras} />
           {renderSectionButtons("product-details", t("save.products"))}
         </div>
         )

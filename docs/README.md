@@ -110,6 +110,20 @@ never did — while the real file sat safely in the bucket the whole time.
 The same landmine was fixed in Universal PDF (`ffae15b`), Images, QR and
 Recorder — all five had copies of the identical three-step flow.
 
+## Letter of credit date reminders
+
+`src/lib/lcDates.ts` works them out from the dates typed into the project (the
+two ICC sources are linked there). They are reminders, not advice. A new one
+needs a source you have read.
+
+## Starting from a Universal Invoices document
+
+Both apps are served from `opensource.unisim.co.uk`, so Invoices leaves the
+document in `localStorage` and opens `/exports/app`. The contract is at the top
+of `src/lib/invoicesHandoff.ts`; nothing goes to a server. The lines bring
+their own products, kept in the project (`forms["product-details"].ownProducts`)
+rather than added to the catalogue.
+
 ## Colour scheme — Light / Dark / Match my device (2026-11-21)
 
 **Tune this app** offers the colour scheme (the SDK draws the row because the
