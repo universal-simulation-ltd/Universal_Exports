@@ -12,6 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { ArrowRight, ArrowLeft, FileCheck, Upload, Wand2, Save, UserPlus, Trash2, Pencil, Paperclip, X, Copy, ExternalLink, CheckCircle2, Check, AlertTriangle, Circle, Search, Landmark, FolderPlus, Sparkles, Undo2, Loader2, FileText, Award, Anchor } from "lucide-react";
 import TooltipLabel from "@/components/TooltipLabel";
 import ProductDetails from "@/components/ProductDetails";
+import LcDateNotes from "@/components/LcDateNotes";
 import CustomsLookup from "@/components/CustomsLookup";
 import ExportAgreementWorkflow from "@/components/ExportAgreementWorkflow";
 import CompanyNumberLookup from "@/components/CompanyNumberLookup";
@@ -23,7 +24,7 @@ import { toBusinessDoc } from "@/lib/businessPdf";
 import { ProjectData, saveProject, createProjectId, deleteProject } from "@/lib/projectStore";
 import { CompanyDetails, loadYourDetails, saveYourDetails, loadContacts, saveContact, deleteContact, emptyDetails } from "@/lib/contactStore";
 import { loadCatalogue, catalogueDisplayTitle } from "@/lib/productCatalogueStore";
-import { DEMO_CATALOGUE, DEMO_OTHER_PARTY } from "@/lib/demoProject";
+import { DEMO_CATALOGUE, DEMO_OTHER_PARTY, DEMO_PROJECT } from "@/lib/demoProject";
 import { BankAccount, emptyBankAccount, loadBanks, saveBanks, setBankCloudSync, removeCloudBanks } from "@/lib/bankStore";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
@@ -663,6 +664,19 @@ const MainContent = ({
   const txn = allForms["transaction"] || {};
   const ship = allForms["shipment"] || {};
   const cooData = allForms["coo"] || {};
+  // The bill of lading's date once it has one, else the planned shipping date.
+  const shippedOn = allForms["bill-of-lading"]?.date || ship.shippingDate || "";
+  const lcDateNotes = (
+    <LcDateNotes
+      projectId={projectId}
+      example={projectId === DEMO_PROJECT.id}
+      issued={field("lcDateOfIssue")}
+      expiry={field("lcExpiryDate")}
+      latestShipment={field("lcLatestShipment")}
+      presentationDays={field("lcPresentationDays")}
+      shipped={shippedOn}
+    />
+  );
   const productTotals = useMemo(() => getProductTotals(allForms, catalogue), [allForms, catalogue]);
 
   const preDate = new Date().toISOString().split("T")[0];
@@ -3479,7 +3493,10 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           <BankDetailsSection txnCurrency={txn.currency || "GBP"} locked={lockedSections.has("bank-details")} onLock={() => { onLockSection?.("bank-details"); }} onUnlock={() => onUnlockSection?.("bank-details")} isReEditing={editingSections.has("bank-details")} onCancelEdit={() => onCancelEdit?.("bank-details")} />
        ) : selectedDoc === "letter-of-credit" ? (
          lockedSections.has("letter-of-credit") ? (
-           <LockedSectionView title="sidebar.letterOfCredit" fields={[["lc.number", field("lcNumber")], ["lc.issueDate", field("lcDateOfIssue")], ["lc.expiry", field("lcExpiryDate")], ["doc.amount", field("lcAmount")], ["doc.currency", field("lcCurrency") || txn.currency || "GBP"], ["lc.issuingBank", field("lcIssuingBank")], ["lc.advisingBank", field("lcAdvisingBank")], ["lc.type", field("lcType")]]} onEdit={() => onUnlockSection?.("letter-of-credit")} colSpanFields={["lc.terms"]} branding={docBranding} />
+           <div className="space-y-5">
+           {lcDateNotes}
+           <LockedSectionView title="sidebar.letterOfCredit" fields={[["lc.number", field("lcNumber")], ["lc.issueDate", field("lcDateOfIssue")], ["lc.expiry", field("lcExpiryDate")], ...(field("lcLatestShipment") ? [["lc.latestShipment", field("lcLatestShipment")] as [MessageKey, string]] : []), ...(field("lcPresentationDays") ? [["lc.presentationDays", field("lcPresentationDays")] as [MessageKey, string]] : []), ["doc.amount", field("lcAmount")], ["doc.currency", field("lcCurrency") || txn.currency || "GBP"], ["lc.issuingBank", field("lcIssuingBank")], ["lc.advisingBank", field("lcAdvisingBank")], ["lc.type", field("lcType").replace(/^./, (c) => c.toUpperCase())]]} onEdit={() => onUnlockSection?.("letter-of-credit")} colSpanFields={["lc.terms"]} branding={docBranding} />
+           </div>
           ) : (
           <div className="space-y-5">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
@@ -3489,6 +3506,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
            <p className="text-sm text-muted-foreground max-w-lg">
              {t("lc.desc")}
            </p>
+           {lcDateNotes}
            <div className="grid grid-cols-2 gap-4 max-w-lg">
              <div>
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.number")}</label>
@@ -3501,6 +3519,14 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              <div>
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.expiry")}</label>
                <Input type="date" className="bg-secondary/50" value={field("lcExpiryDate")} onChange={set("lcExpiryDate")} />
+             </div>
+             <div>
+               <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.latestShipment")}</label>
+               <Input type="date" className="bg-secondary/50" value={field("lcLatestShipment")} onChange={set("lcLatestShipment")} />
+             </div>
+             <div>
+               <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.presentationDays")}</label>
+               <Input type="number" min={1} placeholder="21" className="bg-secondary/50" value={field("lcPresentationDays")} onChange={set("lcPresentationDays")} />
              </div>
              <div>
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.amount")}</label>
@@ -3530,7 +3556,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.typeOf")}</label>
                <select
                  className="flex h-10 w-full rounded-md border border-input bg-secondary/50 px-3 py-2 text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                 value={field("lcType")}
+                 value={field("lcType").toLowerCase()}
                  onChange={(e) => onFieldChange("lcType", e.target.value)}
                >
                  <option value="">{t("lc.selectType")}</option>
