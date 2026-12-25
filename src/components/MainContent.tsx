@@ -67,6 +67,8 @@ interface MainContentProps {
   editingSections?: Set<string>;
   onCancelEdit?: (sectionId: string) => void;
   demoParties?: { yourDetails: CompanyDetails; otherParty: CompanyDetails } | null;
+  /** The other side of the deal, kept with the project (forms["other-party"]). */
+  onPartyChange: (details: CompanyDetails) => void;
   onLoadDemo?: () => void;
   demoImported?: boolean;
   onRunDemoImport?: () => void;
@@ -488,6 +490,7 @@ const MainContent = ({
   editingSections = new Set(),
   onCancelEdit,
   demoParties,
+  onPartyChange,
   onLoadDemo,
   demoImported,
   onRunDemoImport,
@@ -621,7 +624,9 @@ const MainContent = ({
   // Your details (for setup)
   const [yourDetails, setYourDetails] = useState<CompanyDetails>(emptyDetails());
   // Other party details (for setup)
-  const [otherParty, setOtherParty] = useState<CompanyDetails>(emptyCompany());
+  const savedParty = allForms["other-party"];
+  const otherParty = useMemo<CompanyDetails>(() => ({ ...emptyCompany(), ...savedParty }), [savedParty]);
+  const setOtherParty = onPartyChange;
 
   // The pre-generation checklist collapses once the agreement is generated, to
   // free the screen for the PDF preview. Open by default; closed on Generate.
@@ -644,7 +649,6 @@ const MainContent = ({
     if (demoParties) {
       setYourDetails(demoParties.yourDetails as CompanyDetails);
       setEditYourDetails(demoParties.yourDetails as CompanyDetails);
-      setOtherParty(demoParties.otherParty as CompanyDetails);
       // Merge demo products into catalogue (prepend so they're found first)
       setCatalogue((prev) => {
         const withoutDemo = prev.filter((p) => !p.id.startsWith("demo-"));

@@ -146,7 +146,11 @@ const Index = () => {
 
   // Every section, not only the open one: Your details and Contacts open
   // without asking, and leave typing behind them.
-  const unsaved = useMemo(() => unsavedSections(forms, savedForms), [forms, savedForms]);
+  const unsaved = useMemo(
+    // The other party typed during setup is not a project yet: nothing to keep.
+    () => unsavedSections(forms, savedForms).filter((id) => projectId || id !== "other-party"),
+    [forms, savedForms, projectId],
+  );
   const hasUnsavedChanges = unsaved.length > 0;
 
   useLeaveWarning(hasUnsavedChanges);
@@ -353,8 +357,9 @@ const Index = () => {
     setProjectId(DEMO_PROJECT.id);
     setProjectName(DEMO_PROJECT.name);
     setRole(DEMO_PROJECT.role as "buyer" | "seller" | "");
-    setForms({});
-    setSavedForms({});
+    const demoForms = { "other-party": { ...DEMO_OTHER_PARTY } };
+    setForms(demoForms);
+    setSavedForms(demoForms);
     setSavedLocks(new Set());
     setLockedSections(new Set());
     setSavedSections(new Set());
@@ -373,8 +378,9 @@ const Index = () => {
 
   // Step 2 — simulated AI extraction: fill every section from the demo documents.
   const handleRunDemoImport = useCallback(() => {
-    setForms(DEMO_PROJECT.forms);
-    setSavedForms(DEMO_PROJECT.forms);
+    const demoForms = { ...DEMO_PROJECT.forms, "other-party": { ...DEMO_OTHER_PARTY } };
+    setForms(demoForms);
+    setSavedForms(demoForms);
     setSavedLocks(new Set(DEMO_PROJECT.lockedSections));
     setLockedSections(new Set(DEMO_PROJECT.lockedSections));
     setSavedSections(new Set(DEMO_PROJECT.savedSections));
@@ -413,6 +419,11 @@ const Index = () => {
     setSelectedDoc(null);
     handleLockSection("project-overview");
   }, [handleLockSection]);
+
+  // Kept in the project's forms, so it is saved, restored and backed up with it.
+  const handlePartyChange = useCallback((details: CompanyDetails) => {
+    setForms((prev) => ({ ...prev, "other-party": { ...details } as Record<string, string> }));
+  }, []);
 
   // Check if any basic project data exists (transaction/shipment)
   const hasBasicData = useMemo(() => {
@@ -570,6 +581,7 @@ const Index = () => {
           editingSections={editingSections}
           onCancelEdit={handleCancelEdit}
           demoParties={demoParties}
+          onPartyChange={handlePartyChange}
           onLoadDemo={handleLoadDemo}
           demoImported={demoImported}
           onRunDemoImport={handleRunDemoImport}
