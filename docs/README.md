@@ -81,12 +81,16 @@ yours to issue.
   GOV.UK pages it follows are linked in the file. HMRC's monthly rate is
   fetched for the current month and kept with the project once rules are
   applied. Only for goods coming into the UK.
+  Under DDP the seller pays the duty, so it is left out. The agreement PDF
+  works duty out on the goods alone, in the deal currency, so its figure can
+  differ from this one.
 - **Finding a code** (`components/CommodityFinder.tsx`): by words or first
   digits, declarable codes only. The tariff is searched in English.
 - **Pasting a list** (`lib/productPaste.ts`): spreadsheet rows or a CSV file,
   headings in any app language.
 - **Saving keeps what the form shows.** Fields shown ready filled in are
-  written when the section is saved or locked (`shownFor` in `MainContent.tsx`).
+  written when the section is saved, locked, or saved from the unsaved changes
+  question (`shownRef` in `Index.tsx`, set by `MainContent.tsx`).
 
 ## Hosted backups — and the `pending` path that broke every one of them
 

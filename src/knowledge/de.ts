@@ -201,7 +201,7 @@ Nachweise der Unterschrift und die unterschriebene Kopie werden 7 Jahre nach der
 
 ## Dienste, mit denen die App kommuniziert
 
-- **UK Trade Tariff Service**: wenn du eine Warennummer nachschlägst, werden die Nummer und das Ursprungsland dorthin gesendet. Wenn du nach einer Nummer suchst, auch deine Suchwörter.
+- **UK Trade Tariff Service**: wenn du eine Warennummer nachschlägst, werden die Nummer und das Ursprungsland dorthin gesendet. Wenn du nach einer Nummer suchst, werden auch deine Suchbegriffe gesendet.
 - **Companies-House-Abfrage** — wenn du deine Unternehmensnummer in deinen Daten nachschlägst, wird sie über den Server von UNI·SIM geprüft.
 - **E-Mail** — wenn du die App eine Unterschriftsanfrage senden lässt, werden die Adresse des Empfängers, sein Name und der Unterschriftslink an den E-Mail-Anbieter von UNI·SIM übermittelt, um sie zuzustellen.
 

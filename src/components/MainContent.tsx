@@ -53,8 +53,8 @@ interface MainContentProps {
   allForms: Record<string, Record<string, string>>;
   onFieldChange: (field: string, value: string) => void;
   onSave: () => void;
-  /** Saves a section with what its form showed ready filled in. */
-  onSaveSection: (sectionId: string, filled?: Record<string, string>) => void;
+  /** Set here: what a section's form shows ready filled in, kept when it is saved. */
+  shownRef: React.MutableRefObject<(sectionId: string) => Record<string, string>>;
   onOwnProductsChange: (products: CatalogueProduct[]) => void;
   savedProjects: ProjectData[];
   onLoadProject: (project: ProjectData) => void;
@@ -71,7 +71,7 @@ interface MainContentProps {
   onAccept?: () => void;
   onConfirmNewProject?: () => void;
   lockedSections?: Set<string>;
-  onLockSection?: (sectionId: string, filled?: Record<string, string>) => void;
+  onLockSection?: (sectionId: string) => void;
   onUnlockSection?: (sectionId: string) => void;
   editingSections?: Set<string>;
   onCancelEdit?: (sectionId: string) => void;
@@ -480,7 +480,8 @@ const MainContent = ({
   formData,
   allForms,
   onFieldChange,
-  onSaveSection,
+  onSave,
+  shownRef,
   onOwnProductsChange,
   savedProjects,
   onLoadProject,
@@ -517,7 +518,7 @@ const MainContent = ({
           <Button variant="outline" onClick={() => onCancelEdit?.(sectionId)}>
             <Undo2 className="mr-1.5 h-3.5 w-3.5" /> {t("main.makeNoChanges")}
           </Button>
-          <Button onClick={() => onLockSection?.(sectionId, shownFor(sectionId))}>
+          <Button onClick={() => onLockSection?.(sectionId)}>
             <Key><CheckCircle2 /></Key> {t("lock.acceptLock")}
           </Button>
         </div>
@@ -525,8 +526,8 @@ const MainContent = ({
     }
     return (
       <div className="flex gap-2 mt-2">
-        <Button onClick={() => onSaveSection(sectionId, shownFor(sectionId))}>{saveLabel}</Button>
-        <Button variant="outline" onClick={() => onLockSection?.(sectionId, shownFor(sectionId))}>
+        <Button onClick={onSave}>{saveLabel}</Button>
+        <Button variant="outline" onClick={() => onLockSection?.(sectionId)}>
           <CheckCircle2 className="mr-1.5 h-4 w-4" /> {t("lock.acceptLock")}
         </Button>
       </div>
@@ -740,6 +741,8 @@ const MainContent = ({
     return isReceivedDoc(role, sectionId) ? shown : { ...shown, issuedBy: preFrom, date: preDate, amount: preAmount };
   };
 
+  shownRef.current = shownFor;
+
   // The first part of the deal with nothing in it yet, in the order they open up.
   const nextSection = [
     "transaction", "product-details", ...(isUkBased(yourDetails.country) || isUkBased(otherParty.country) ? ["customs"] : []),
@@ -752,6 +755,10 @@ const MainContent = ({
     () => ({ from: yourDetails, to: otherParty, logoDataUrl: logoDataUrl || undefined, projectName }),
     [yourDetails, otherParty, logoDataUrl, projectName],
   );
+
+  // The certificate of origin and the bill of lading come from the exporter,
+  // so a buyer's copy is not headed with the buyer's own name and logo.
+  const tradeBranding = role === "buyer" ? { from: otherParty, to: yourDetails, projectName } : docBranding;
 
   // A completed quote, invoice, delivery note or packing list as a line-item
   // document for its Download PDF (lib/businessPdf.ts); null keeps the rows.
@@ -3341,7 +3348,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              ]}
              onEdit={() => onUnlockSection?.("certificate-of-origin")}
              colSpanFields={["cert.transport", "cert.goods", "cert.declaration"]}
-             branding={docBranding}
+             branding={tradeBranding}
            />
          ) : (
            <div className="space-y-5">
@@ -3437,7 +3444,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              ]}
              onEdit={() => onUnlockSection?.("bill-of-lading")}
              colSpanFields={["cert.goods"]}
-             branding={docBranding}
+             branding={tradeBranding}
            />
          ) : (
            <div className="space-y-5">

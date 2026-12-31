@@ -268,7 +268,12 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
                               };
                               if (own.some((o) => o.id === p.id)) setOwn(own.map((o) => (o.id === p.id ? changed : o)));
                               else {
-                                await updateCatalogueProduct(changed);
+                                try {
+                                  await updateCatalogueProduct(changed);
+                                } catch {
+                                  toast.error(t("product.saveFailed"));
+                                  return;
+                                }
                                 refreshCatalogue();
                               }
                               setEditingId(null);

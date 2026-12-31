@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useRevealOnOpen } from "@unisim/sdk";
 import { AlertCircle, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ const CommodityFinder = ({ initial = "", onPick }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef(0);
+  const revealRef = useRevealOnOpen();
 
   const search = useCallback(async (q: string) => {
     if (!q.trim()) return;
@@ -45,7 +47,7 @@ const CommodityFinder = ({ initial = "", onPick }: {
   }, []);
 
   return (
-    <div className="space-y-2">
+    <div ref={revealRef} className="space-y-2">
       <label className="text-sm font-medium text-foreground block" htmlFor={id}>{t("code.label")}</label>
       <div className="flex gap-2 max-w-md">
         <Input

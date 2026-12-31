@@ -58,6 +58,8 @@ export interface ImportCostInput {
   insurance?: number;
   /** Anti-dumping, or a duty charged by weight. */
   extraDuty?: number;
+  /** The seller pays the duty (DDP): it is in the price already. */
+  dutyInPrice?: boolean;
   /** Clearance, handling and delivery inside the UK. */
   ukCosts?: number;
 }
@@ -103,7 +105,7 @@ export function importCosts(input: ImportCostInput): ImportCosts | null {
 
   const goods = Math.max(0, listed - (input.orderDiscount ?? 0)) / input.rate;
   const transport = (input.supplierShipping ?? 0) / input.rate + (input.freight ?? 0) + (input.insurance ?? 0);
-  const extraDuty = input.extraDuty ?? 0;
+  const extraDuty = input.dutyInPrice ? 0 : input.extraDuty ?? 0;
   const ukCosts = input.ukCosts ?? 0;
 
   const incomplete: string[] = [];
@@ -111,7 +113,7 @@ export function importCosts(input: ImportCostInput): ImportCosts | null {
     // Costs for the whole shipment are shared out by value.
     const share = value / listed;
     const rates = input.rates[tenDigits(product.hsCode)];
-    const dutyRate = rates ? percentOf(rates.preferentialDuty || rates.thirdCountryDuty) : null;
+    const dutyRate = input.dutyInPrice ? 0 : rates ? percentOf(rates.preferentialDuty || rates.thirdCountryDuty) : null;
     const vatRate = rates ? percentOf(rates.vat) : null;
     if (dutyRate === null || vatRate === null) incomplete.push(product.name);
     const border = (goods + transport) * share;

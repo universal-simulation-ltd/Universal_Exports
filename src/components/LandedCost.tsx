@@ -41,6 +41,8 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
   const id = useId();
   const amount = (s?: string) => Math.max(0, readNumber(s ?? "") || 0);
 
+  const covers = priceCovers(incoterm);
+  const dutyInPrice = covers === "duty";
   const costs = useMemo(() => importCosts({
     lines: readLines(products.productLines),
     catalogue,
@@ -52,9 +54,9 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
     insurance: amount(values.importInsurance),
     extraDuty: amount(values.importExtraDuty),
     ukCosts: amount(values.importUkCosts),
-  }), [products, catalogue, rates, fx.text, values]);
+    dutyInPrice,
+  }), [products, catalogue, rates, fx.text, values, dutyInPrice]);
 
-  const covers = priceCovers(incoterm);
   const month = fx.month && new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${fx.month}-01T12:00:00Z`));
   const pounds = (n: number) => `£${money(n)}`;
   const percent = (n: number | null) => (n === null ? "-" : `${new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(n)}%`);
@@ -80,7 +82,7 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
               {!amount(fx.text) && <p className="text-xs text-muted-foreground mt-1">{t("landed.rateMissing")}</p>}
             </div>
           )}
-          {COSTS.map((c) => (
+          {COSTS.filter((c) => !dutyInPrice || c.key !== "importExtraDuty").map((c) => (
             <div key={c.key}>
               <label htmlFor={`${id}-${c.key}`} className="text-sm font-medium text-foreground mb-1.5 block">{t(c.label)}</label>
               <Input id={`${id}-${c.key}`} inputMode="decimal" placeholder="0.00" className="bg-secondary/50" value={values[c.key] || ""} onChange={(e) => onChange(c.key, e.target.value)} />
@@ -102,7 +104,7 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
             {([
               ["landed.goods", costs.goods],
               ["landed.transport", costs.transport],
-              ["tariff.duty", costs.duty],
+              ...(dutyInPrice ? [] : [["tariff.duty", costs.duty]]),
               ["landed.ukCostsRow", costs.ukCosts],
               ["landed.beforeVat", costs.landed, true],
               ["landed.vat", costs.vat],
@@ -120,7 +122,7 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">{t("product.colProduct")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("product.units")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{t("tariff.duty")}</th>
+                  {!dutyInPrice && <th className="px-3 py-2 text-right font-medium">{t("tariff.duty")}</th>}
                   <th className="hidden sm:table-cell px-3 py-2 text-right font-medium">{t("landed.beforeVat")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("landed.perUnit")}</th>
                 </tr>
@@ -130,7 +132,7 @@ const LandedCost = ({ products, catalogue, rates, currency, incoterm, fx, values
                   <tr key={i} className="border-t border-border tabular-nums">
                     <td className="px-3 py-2 text-foreground">{l.name}</td>
                     <td className="px-3 py-2 text-right text-muted-foreground">{l.units}</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">{percent(l.dutyRate)}</td>
+                    {!dutyInPrice && <td className="px-3 py-2 text-right text-muted-foreground">{percent(l.dutyRate)}</td>}
                     <td className="hidden sm:table-cell px-3 py-2 text-right text-foreground">{pounds(l.landed)}</td>
                     <td className="px-3 py-2 text-right font-medium text-foreground">{l.landedPerUnit === null ? "-" : pounds(l.landedPerUnit)}</td>
                   </tr>

@@ -610,7 +610,7 @@ export const drafterPtBR: DrafterMessages = {
   "code.placeholder": "ex.: cotton t-shirt, ou 6109",
   "code.none": "Nenhum código encontrado. Tente uma palavra em inglês mais simples, como shirt ou lamp.",
   "customs.origin": "País onde a mercadoria foi fabricada",
-  "customs.originUnknown": "Não sei",
+  "customs.originUnknown": "Desconhecido",
   "customs.notUkImport": "Estas são as alíquotas para mercadorias que entram no Reino Unido. O país do comprador define as dele.",
   "customs.rateToUse": "Alíquota a usar",
   "customs.standardRate": "Alíquota normal: {rate}",

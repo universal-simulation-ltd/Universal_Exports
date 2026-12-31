@@ -36,6 +36,11 @@ describe("importCosts", () => {
     expect(at("0.00 %")).toBe(0);
   });
 
+  it("adds no duty when the seller pays it (DDP), whether or not the rate is known", () => {
+    const c = importCosts({ lines: [{ catalogueId: "tee", units: "100" }], catalogue: [tee], rates: { "6109100010": { thirdCountryDuty: "£85.00 / 100 kg", vat: "20%" } }, rate: 1, extraDuty: 50, dutyInPrice: true })!;
+    expect(c).toMatchObject({ duty: 0, landed: 400, vat: 80, incomplete: [] });
+  });
+
   it("names the lines it can't work out instead of guessing", () => {
     const c = importCosts({ lines: [{ catalogueId: "tee", units: "1" }, { catalogueId: "lap", units: "1" }], catalogue: [tee, lap], rates: { "6109100010": { thirdCountryDuty: "£85.00 / 100 kg", vat: "20%" } }, rate: 1 })!;
     expect(c.incomplete).toEqual(["tee", "lap"]);

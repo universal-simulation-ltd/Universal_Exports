@@ -201,7 +201,7 @@ Les preuves de signature et la copie signée sont conservées 7 ans après la si
 
 ## Services avec lesquels l'application communique
 
-- **UK Trade Tariff Service**: lorsque vous recherchez un code de nomenclature, le code et le pays d'origine y sont envoyés. Lorsque vous cherchez un code, les mots saisis le sont aussi.
+- **UK Trade Tariff Service** : lorsque vous recherchez un code de nomenclature, le code et le pays d'origine y sont envoyés. Lorsque vous cherchez un code, les mots saisis le sont aussi.
 - **Recherche Companies House** — lorsque vous recherchez votre numéro d'entreprise dans vos coordonnées, il est vérifié par l'intermédiaire du serveur d'UNI·SIM.
 - **E-mail** — si vous demandez à l'application d'envoyer une demande de signature, l'adresse du destinataire, son nom et le lien de signature sont transmis au fournisseur de messagerie d'UNI·SIM pour la distribuer.
 

@@ -59,7 +59,9 @@ vi.mock("@/components/MainContent", () => ({
     selectedDoc: string | null;
     formData: Record<string, string>;
     lockedSections: Set<string>;
+    shownRef: { current: (id: string) => Record<string, string> };
   }) => {
+    p.shownRef.current = (id): Record<string, string> => (id === "invoice" ? { counterparty: "Izmir Tekstil", notes: "Shown", amount: "" } : {});
     guard.renders.push({ unsaved: !!guard.work?.unsaved, section: p.selectedDoc ?? "" });
     return (
     <>
@@ -137,9 +139,19 @@ describe("a section's saved mark", () => {
     press("save");
     press("type a note");
     press("save");
-    await waitFor(async () => expect((await loadProjects())![0].forms.invoice).toEqual({ notes: "A note" }));
+    await waitFor(async () => expect((await loadProjects())![0].forms.invoice).toMatchObject({ notes: "A note" }));
     expect(await storedMarks()).toEqual(["transaction", "invoice"]);
   });
+
+  it.each([["save", ["save"]], ["lock", ["accept invoice"]], ["unsaved question", ["open receipt", "unsaved.save"]]])(
+    "keeps what the form showed, but never over what was typed (%s)", async (_, presses) => {
+      await openProject();
+      press("open invoice");
+      press("type a note");
+      presses.forEach(press);
+      await waitFor(async () => expect((await loadProjects())![0].forms.invoice).toEqual({ notes: "A note", counterparty: "Izmir Tekstil" }));
+      await waitFor(() => expect(guard.work!.unsaved).toBe(false));
+    });
 
   it("is not given when the project could not be stored", async () => {
     await openProject();

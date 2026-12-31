@@ -180,17 +180,19 @@ const Index = () => {
 
   // Stores the whole project, then marks `sections` saved (and `lock` locked).
   // Nothing is marked, or its unsaved copy dropped, until it really is stored.
-  // `filled` is what a section's form showed ready filled in and nobody typed:
-  // saving keeps it with the rest of the section.
-  const store = useCallback(async (sections: string[], message: MessageKey, lock?: string, filled?: Record<string, string>): Promise<boolean> => {
-    const section = sections[0];
-    const withFilled = (forms: ProjectData["forms"]) => {
-      const added = Object.entries(filled ?? {}).filter(([key, value]) => value && !forms[section]?.[key]);
-      return added.length ? { ...forms, [section]: { ...forms[section], ...Object.fromEntries(added) } } : forms;
-    };
+  // What a section's form shows ready filled in and nobody typed (MainContent
+  // knows): saving keeps it with the rest of the section.
+  const shownRef = useRef<(sectionId: string) => Record<string, string>>(() => ({}));
+
+  const store = useCallback(async (sections: string[], message: MessageKey, lock?: string): Promise<boolean> => {
+    const shown = sections.map((id) => [id, shownRef.current(id)] as const);
+    const withShown = (forms: ProjectData["forms"]) => shown.reduce((all, [id, values]) => {
+      const added = Object.entries(values).filter(([key, value]) => value && !all[id]?.[key]);
+      return added.length ? { ...all, [id]: { ...all[id], ...Object.fromEntries(added) } } : all;
+    }, forms);
     const project: ProjectData = {
       ...currentProject,
-      forms: withFilled(currentProject.forms),
+      forms: withShown(currentProject.forms),
       lockedSections: Array.from(new Set([...currentProject.lockedSections, ...(lock ? [lock] : [])])),
       savedSections: Array.from(new Set([...currentProject.savedSections, ...sections])),
     };
@@ -200,7 +202,7 @@ const Index = () => {
     }
     void refreshSavedProjects();
     if (openProjectId.current === project.id) {
-      setForms(withFilled);
+      setForms(withShown);
       setSavedForms(project.forms);
       setSavedLocks(new Set(project.lockedSections));
       setSavedSections((prev) => new Set([...prev, ...sections]));
@@ -220,10 +222,6 @@ const Index = () => {
   const handleSave = useCallback(() => {
     if (selectedDoc) void store([selectedDoc], "toast.saved");
   }, [selectedDoc, store]);
-
-  const handleSaveSection = useCallback((sectionId: string, filled?: Record<string, string>) => {
-    void store([sectionId], "toast.saved", undefined, filled);
-  }, [store]);
 
   const tryNavigate = useCallback((action: () => void, leavesProject = false) => {
     if (leavesProject ? hasUnsavedChanges : selectedDoc && unsaved.includes(selectedDoc)) {
@@ -293,8 +291,8 @@ const Index = () => {
     setResetKey((k) => k + 1);
   }, []);
 
-  const handleLockSection = useCallback((sectionId: string, filled?: Record<string, string>) => {
-    void store([sectionId], "lock.accepted", sectionId, filled);
+  const handleLockSection = useCallback((sectionId: string) => {
+    void store([sectionId], "lock.accepted", sectionId);
   }, [store]);
 
   const handleUnlockSection = useCallback((sectionId: string) => {
@@ -623,7 +621,7 @@ const Index = () => {
           allForms={forms}
           onFieldChange={handleFieldChange}
           onSave={handleSave}
-          onSaveSection={handleSaveSection}
+          shownRef={shownRef}
           onOwnProductsChange={handleOwnProductsChange}
           savedProjects={savedProjects}
           onLoadProject={handleLoadProject}

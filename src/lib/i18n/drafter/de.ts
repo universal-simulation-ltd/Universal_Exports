@@ -623,7 +623,7 @@ export const drafterDe: DrafterMessages = {
   "customs.noCode": "Noch keine Warennummer",
   "paste.open": "Liste einfügen",
   "paste.title": "Zeilen aus einer Tabelle einfügen",
-  "paste.hint": "Mit Überschriften in beliebiger Reihenfolge. Ohne: Name, Einheiten, Stückpreis, HS-Code, Artikelnr., Beschreibung, MwSt. %.",
+  "paste.hint": "Mit Überschriften in beliebiger Reihenfolge. Ohne: Name, Einheiten, Stückpreis, HS-Code, Artikelnr., Beschreibung, USt %.",
   "paste.skipped": "Ausgelassen, weil Name oder Preis nicht lesbar ist: Zeile {rows}",
   "paste.file": "CSV-Datei wählen",
   "paste.add.one": "{count} Produkt hinzufügen",

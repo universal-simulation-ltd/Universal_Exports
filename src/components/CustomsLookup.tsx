@@ -46,6 +46,7 @@ const CustomsLookup = ({ allForms, formData, onFieldChange, role, extraProducts,
   const id = useId();
   const [stored, setStored] = useState<CatalogueProduct[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
+  const [countriesAsked, setCountriesAsked] = useState(false);
   // Answers by code and origin, so one that arrives late never lands under another country.
   const [results, setResults] = useState<Record<string, TariffResult>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -58,7 +59,7 @@ const CustomsLookup = ({ allForms, formData, onFieldChange, role, extraProducts,
 
   useEffect(() => {
     void loadCatalogue().then(setStored);
-    loadCountries().then(setCountries).catch(() => { /* offline: standard rates only */ });
+    loadCountries().then(setCountries).catch(() => { /* offline: standard rates only */ }).finally(() => setCountriesAsked(true));
   }, []);
 
   const catalogue = useMemo(() => {
@@ -73,7 +74,7 @@ const CustomsLookup = ({ allForms, formData, onFieldChange, role, extraProducts,
   // Where the goods were made decides the rate. Goods can be sold from one
   // country and made in another, so it can be changed from what is known.
   const origin = formData.originId ?? countryIdOf(allForms["coo"]?.countryOfOrigin || exporterCountry, countries, lang);
-  const originReady = formData.originId !== undefined || countries.length > 0 || !(allForms["coo"]?.countryOfOrigin || exporterCountry);
+  const originReady = formData.originId !== undefined || countriesAsked;
   const sortedCountries = useMemo(
     () => countries.map((c) => ({ id: c.id, name: countryName(lang, c) })).sort((a, b) => a.name.localeCompare(b.name, lang)),
     [countries, lang],
