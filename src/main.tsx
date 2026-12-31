@@ -19,6 +19,9 @@ const universalConfig = {
   supabaseUrl: import.meta.env.VITE_PLATFORM_SUPABASE_URL,
   supabaseAnonKey: import.meta.env.VITE_PLATFORM_SUPABASE_ANON_KEY,
   product: "exports" as const,
+  // The SDK's free Universal ID card after two minutes: not on the sign-in page, nor for
+  // somebody who was sent an agreement to sign, read or check.
+  guestPrompt: () => !/\/(auth|sign|sign-mobile|view|verify)(\/|$)/.test(window.location.pathname),
   cookieDomain: import.meta.env.PROD ? ".unisim.co.uk" : undefined,
 };
 
