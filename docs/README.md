@@ -92,6 +92,45 @@ yours to issue.
   written when the section is saved, locked, or saved from the unsaved changes
   question (`shownRef` in `Index.tsx`, set by `MainContent.tsx`).
 
+## Generate Document and Attach Document (2026-12-31)
+
+Both buttons sit under a document's form (quote, purchase order, invoice,
+delivery note, receipt, credit note) and both said "coming soon" until now.
+
+- **Generate Document** downloads the PDF of the open form as it stands,
+  ready-filled values included, with no need to save and lock first. It is the
+  file the locked view's Download PDF gives: `lib/sectionPdf.ts` is the one
+  builder behind both (line items through `@unisim/doc` where the document has
+  them, label and value rows otherwise). Built in the browser, so it works
+  signed out. Only on documents you issue: a received one has no Generate.
+- **Attach Document** (`components/DocAttachments.tsx`, `lib/attachments.ts`)
+  is for signed-in people only (James, 2026-12-31): a file is too big for a
+  guest's browser storage. A guest who presses it gets the SDK's sign-in
+  dialog in place and no file picker. It is on received documents too (the
+  supplier's invoice is the usual thing to attach), on the locked view, and
+  behind the letter of credit's Upload LC Document.
+- **Where the files go: the Hosted by UNI·SIM store, nothing new on the
+  server.** `storeHostedFile` with product `exports`, as the agreement backups
+  use, at
+  `<org_id>/exports/attachments/<user_id>/<project_id>/<doc_id>/<object_id>-<name>`.
+  So they count against the company's shared free files pool, need a company
+  (a Universal ID with none is told so, with the set-up link), and any member
+  of the same company could read one through the API, as with a backup.
+  `isAttachmentPath` keeps them out of the Back up dialog's list. Do not give
+  them a product code of their own: an unknown product gets one item (0199).
+- **Limits:** 10 MB a file; PDF, JPG, PNG and WebP, checked by extension. The
+  stored type comes from that list, never from `file.type`. No Word or Excel:
+  the store refuses them on both backends (the bucket's list, 0128, and
+  `isAllowedHostedType` in the platform's hosted-files function), so offering
+  them would need a platform change first.
+- **Downloads are always saved, never opened in a tab.** A blob URL of
+  somebody else's file opened in a tab would run in this app's origin.
+- The first attached file's name is written to the document's
+  `attachedFileName`, which the sidebar already read for a received document.
+- Deleting a project removes its attached files first (`removeProjectAttachments`).
+- The certificate of origin's own attachment is older and unchanged: it still
+  keeps the file inside the form, up to 5 MB.
+
 ## Hosted backups — and the `pending` path that broke every one of them
 
 **Back up this agreement → "Hosted by UNI·SIM"** keeps the export-agreement PDF

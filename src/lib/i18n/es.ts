@@ -161,7 +161,6 @@ export const es: Messages = {
   "toast.contactRemoved": "Contacto eliminado",
   "toast.contactUpdated": "Contacto actualizado",
   "toast.enterName": "Ingresa primero una razón social",
-  "toast.comingSoon": "próximamente",
   "toast.createProject": "Por favor, crea o carga un proyecto primero",
   // Tooltips
   "tooltip.drawer": "La parte que emite el acuerdo de exportación, generalmente el vendedor o exportador.",

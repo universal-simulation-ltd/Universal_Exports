@@ -28,6 +28,10 @@ import ueIcon from "@/assets/universal-exports-icon.svg";
 import ScrollFadeWrapper from "@/components/ScrollFadeWrapper";
 import { toBusinessDoc } from "@/lib/businessPdf";
 import { ProjectData, saveProject, createProjectId, deleteProject } from "@/lib/projectStore";
+import { removeProjectAttachments } from "@/lib/attachments";
+import { downloadSectionPdf } from "@/lib/sectionPdf";
+import { supabase } from "@/lib/supabase";
+import DocAttachments from "@/components/DocAttachments";
 import { CompanyDetails, loadYourDetails, saveYourDetails, loadContacts, saveContact, deleteContact, emptyDetails } from "@/lib/contactStore";
 import { loadCatalogue, catalogueDisplayTitle, type CatalogueProduct } from "@/lib/productCatalogueStore";
 import { DEMO_CATALOGUE, DEMO_OTHER_PARTY, DEMO_PROJECT } from "@/lib/demoProject";
@@ -343,6 +347,8 @@ const SavedProjectsList = ({
     // The project's QR view copies and counter-sign links are deleted with it
     // (platform migration 0193), so a printed QR stops resolving — say so.
     if (!window.confirm(tf("main.deleteConfirm", { name }))) return;
+    // Its attached files go with it, which gives their room back.
+    await removeProjectAttachments(supabase, id);
     await deleteProject(id);
     onProjectDeleted?.(id);
     const updated = projects.filter((p) => p.id !== id);
@@ -762,10 +768,11 @@ const MainContent = ({
 
   // A completed quote, invoice, delivery note or packing list as a line-item
   // document for its Download PDF (lib/businessPdf.ts); null keeps the rows.
-  const businessDocFor = (docId: string) =>
+  // `fields` is the open form as it stands, for Generate Document before saving.
+  const businessDocFor = (docId: string, fields: Record<string, string> = allForms[docId] ?? {}) =>
     toBusinessDoc({
       docId,
-      fields: allForms[docId] ?? {},
+      fields,
       fallbackCurrency: txn.currency,
       productLines: allForms["product-details"]?.productLines,
       catalogue,
@@ -781,6 +788,46 @@ const MainContent = ({
   const docField = (key: string, preValue: string) => {
     const v = field(key);
     return v || preValue;
+  };
+
+  // Generate Document: the PDF of the open form as it stands, ready-filled
+  // values included, without having to save and lock it first. The same file
+  // the locked view's Download PDF gives (lib/sectionPdf.ts), built in this
+  // browser, so it works signed out too.
+  const [generating, setGenerating] = useState(false);
+  const handleGenerateDocument = async (docId: string) => {
+    if (generating) return;
+    const typed = Object.fromEntries(Object.entries(formData || {}).filter(([, v]) => v?.trim()));
+    const shown = { ...shownFor(docId), ...typed };
+    setGenerating(true);
+    try {
+      await downloadSectionPdf({
+        title: DOC_TITLE_KEYS[docId] ?? "sidebar.documents",
+        fields: [
+          ["doc.referenceNo", shown.referenceNo || ""],
+          ["doc.date", shown.date || preDate],
+          ["gdoc.issuedBy", shown.issuedBy || preFrom],
+          [counterpartyKey, shown.counterparty || preCounterparty],
+          ["doc.amount", shown.amount || preAmount],
+          ["doc.currency", shown.docCurrency || preCurrency || "GBP"],
+          ...(shown.notes ? [["common.notes", shown.notes] as [MessageKey, string]] : []),
+        ],
+        colSpanFields: ["common.notes"],
+        branding: docBranding,
+        businessDoc: businessDocFor(docId, shown),
+      });
+    } catch (err) {
+      console.error("Generate document failed:", err);
+      toast.error(t("gdoc.generateFailed"));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  // The first attached file's name is kept with the document: a received
+  // document counts as recorded once its file is attached (DocumentSidebar).
+  const noteAttachments = (names: string[]) => {
+    if ((names[0] ?? "") !== field("attachedFileName")) onFieldChange("attachedFileName", names[0] ?? "");
   };
 
   const handleContinueToRole = useCallback(async () => {
@@ -3662,21 +3709,19 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              </div>
            </div>
             {renderSectionButtons("letter-of-credit", t("save.lcDetails"))}
-            <div className="border-t border-border pt-5 max-w-lg">
-              <Button
-                variant="outline"
-                className="w-full justify-center"
-                onClick={() => toast.info(t("lc.attachSoon"))}
-              >
-                <Paperclip className="mr-2 h-4 w-4" />
-                {t("lc.upload")}
-              </Button>
-            </div>
+            <DocAttachments
+              key={`${projectId}:letter-of-credit`}
+              projectId={projectId}
+              docId="letter-of-credit"
+              label={t("lc.upload")}
+              className="border-t border-border pt-5 max-w-lg"
+            />
           </div>
          )
        ) : isDocumentType ? (
           lockedSections.has(selectedDoc!) ? (
-            isReceivedDoc(role, selectedDoc!) ? (
+            <div className="space-y-5">
+            {isReceivedDoc(role, selectedDoc!) ? (
               <LockedSectionView
                 title={DOC_TITLE_KEYS[selectedDoc!] ?? "sidebar.documents"}
                 fields={[
@@ -3692,7 +3737,15 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               />
             ) : (
             <LockedSectionView title={DOC_TITLE_KEYS[selectedDoc!] ?? "sidebar.documents"} fields={[["doc.referenceNo", field("referenceNo")], ["doc.date", field("date") || preDate], ["gdoc.issuedBy", field("issuedBy") || preFrom], [counterpartyKey, field("counterparty") || preCounterparty], ["doc.amount", field("amount") || preAmount], ["doc.currency", field("docCurrency") || preCurrency || "GBP"], ...(field("notes") ? [["common.notes", field("notes")] as [MessageKey, string]] : [])]} onEdit={() => onUnlockSection?.(selectedDoc!)} colSpanFields={["common.notes"]} branding={docBranding} businessDoc={businessDocFor(selectedDoc!)} />
-            )
+            )}
+            <DocAttachments
+              key={`${projectId}:${selectedDoc}`}
+              projectId={projectId}
+              docId={selectedDoc!}
+              label={t("gdoc.attach")}
+              className="border-t border-border pt-5 max-w-md"
+            />
+            </div>
           ) :
           (() => {
             const received = isReceivedDoc(role, selectedDoc!);
@@ -3784,26 +3837,29 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                   </>
                 )}
 
-                {!received && (
-                <div className="border-t border-border pt-5 flex gap-3 max-w-md">
-                  <Button
-                    variant="outline"
-                    className="flex-1 justify-center"
-                    onClick={() => toast.info(t("gdoc.attachSoon"))}
-                  >
-                    <Paperclip className="mr-2 h-4 w-4" />
-                    {t("gdoc.attach")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1 justify-center"
-                    onClick={() => toast.info(`${t("doc.generate")}: ${t("toast.comingSoon")}`)}
-                  >
-                    <Wand2 className="mr-2 h-4 w-4" />
-                    {t("doc.generate")}
-                  </Button>
-                </div>
-                )}
+                {/* Attach is for a document from either side: your own signed
+                    copy, or the one the other party sent. Generate is only for
+                    the ones you issue. */}
+                <DocAttachments
+                  key={`${projectId}:${selectedDoc}`}
+                  projectId={projectId}
+                  docId={selectedDoc!}
+                  label={t("gdoc.attach")}
+                  onChange={noteAttachments}
+                  className="border-t border-border pt-5 max-w-md"
+                >
+                  {!received && (
+                    <Button
+                      variant="outline"
+                      className="flex-1 justify-center"
+                      disabled={generating}
+                      onClick={() => void handleGenerateDocument(selectedDoc!)}
+                    >
+                      <Wand2 className="mr-2 h-4 w-4" />
+                      {t("doc.generate")}
+                    </Button>
+                  )}
+                </DocAttachments>
 
                 <div className="border-t border-border pt-5 max-w-md">
                   {renderSectionButtons(selectedDoc!, t("doc.save"))}

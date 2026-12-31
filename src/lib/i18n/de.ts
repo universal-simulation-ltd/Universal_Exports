@@ -161,7 +161,6 @@ export const de: Messages = {
   "toast.contactRemoved": "Kontakt entfernt",
   "toast.contactUpdated": "Kontakt aktualisiert",
   "toast.enterName": "Gib zuerst einen Firmennamen ein",
-  "toast.comingSoon": "demnächst verfügbar",
   "toast.createProject": "Bitte erstelle oder lade zuerst ein Projekt",
   // Tooltips
   "tooltip.drawer": "Die Partei, die die Exportvereinbarung ausstellt, typischerweise der Verkäufer oder Exporteur.",

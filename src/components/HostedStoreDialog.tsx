@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chip, SignInDialog, useUniversal, useUser, useOrg, useCredits, useFileDrop, useHostedUploads, useAppFreeToken, withReturnUrl, type HostedUpload, buttonClass } from "@unisim/sdk";
+import { isAttachmentPath } from "../lib/attachments";
 import { storeExportPdf, deleteHostedExport, openHostedExport, HostedObjectMissingError } from "../lib/hostedStore";
 import { BackupError, downloadBackup, readBackupFile } from "../lib/projectBackup";
 import { fillNodes } from "../lib/i18n/format";
@@ -60,7 +61,10 @@ export default function HostedStoreDialog({
   // Every org gets one free returnable Exports token (migration 0045) — the RPC
   // spends it before the purchased wallet, so the button gates on either.
   const { status: freeToken, refresh: refreshFreeToken } = useAppFreeToken("exports");
-  const { uploads, loading: listLoading, refresh: refreshList } = useHostedUploads("exports");
+  // Files attached to documents live in the same store (lib/attachments.ts);
+  // they are listed with their document, not here among the agreements.
+  const { uploads: allUploads, loading: listLoading, refresh: refreshList } = useHostedUploads("exports");
+  const uploads = allUploads.filter((u) => !isAttachmentPath(u.storage_path));
   // The shared free "files" pool's numbers — only for the near-the-limit line.
   const { status: allowance, refresh: refreshAllowance } = useFreeAllowance("exports", open);
 

@@ -162,7 +162,6 @@ export const tr: Messages = {
   "toast.contactRemoved": "Kişi kaldırıldı",
   "toast.contactUpdated": "Kişi güncellendi",
   "toast.enterName": "Önce ticari unvanı girin",
-  "toast.comingSoon": "yakında",
   "toast.createProject": "Lütfen önce bir proje oluşturun veya yükleyin",
   // Tooltips
   "tooltip.drawer": "İhracat sözleşmesini düzenleyen (keşide eden) taraf; genellikle satıcı veya ihracatçı.",

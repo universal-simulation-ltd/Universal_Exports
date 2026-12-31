@@ -1,17 +1,12 @@
 import { CheckCircle2, Download, Pencil } from "lucide-react";
 import { ValueChip } from "@unisim/sdk";
 import { Button } from "@/components/ui/button";
-import { translate, type MessageKey } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
-import type { DocPdfParty } from "@/lib/documentPdf";
+import { downloadSectionPdf, type DocBranding } from "@/lib/sectionPdf";
 import type { BusinessDoc } from "@unisim/doc";
 
-export interface DocBranding {
-  from?: DocPdfParty | null;
-  to?: DocPdfParty | null;
-  logoDataUrl?: string;
-  projectName?: string;
-}
+export type { DocBranding };
 
 interface LockedSectionViewProps {
   /** The section's name, as a message key. */
@@ -28,32 +23,11 @@ interface LockedSectionViewProps {
   businessDoc?: BusinessDoc | null;
 }
 
-// Titles and labels are message keys so the screen can show them in the app's
-// language while the downloaded PDF keeps printing them in English — the
-// generated documents stay in English on purpose (see documentPdf.ts).
-const english = (key: MessageKey) => translate("en", key);
-
 const LockedSectionView = ({ title, fields, onEdit, colSpanFields = [], branding, businessDoc }: LockedSectionViewProps) => {
   const { t, date } = useDrafterI18n();
 
-  // jsPDF loads on the first download, not with the editor.
-  const handleDownload = async () => {
-    if (businessDoc) {
-      const { downloadBusinessPdf } = await import("@/lib/businessPdf");
-      await downloadBusinessPdf(businessDoc, english(title), branding?.logoDataUrl);
-      return;
-    }
-    const { downloadDocumentPdf } = await import("@/lib/documentPdf");
-    await downloadDocumentPdf({
-      title: english(title),
-      fields: fields.map(([label, value]) => [english(label), value]),
-      colSpanFields: colSpanFields.map(english),
-      from: branding?.from,
-      to: branding?.to,
-      logoDataUrl: branding?.logoDataUrl,
-      projectName: branding?.projectName,
-    });
-  };
+  // The same file Generate Document gives on the open form (lib/sectionPdf.ts).
+  const handleDownload = () => downloadSectionPdf({ title, fields, colSpanFields, branding, businessDoc });
 
   return (
     <div className="space-y-5">

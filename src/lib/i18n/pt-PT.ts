@@ -162,7 +162,6 @@ export const ptPT: Messages = {
   "toast.contactRemoved": "Contacto removido",
   "toast.contactUpdated": "Contacto atualizado",
   "toast.enterName": "Introduza primeiro a denominação social",
-  "toast.comingSoon": "brevemente",
   "toast.createProject": "Crie ou carregue primeiro um projeto",
   // Tooltips
   "tooltip.drawer": "A parte que emite (saca) o acordo de exportação, normalmente o vendedor ou exportador.",

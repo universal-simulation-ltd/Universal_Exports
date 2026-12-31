@@ -163,7 +163,6 @@ export const en = {
   "toast.contactRemoved": "Contact removed",
   "toast.contactUpdated": "Contact updated",
   "toast.enterName": "Enter a registered name first",
-  "toast.comingSoon": "coming soon",
   "toast.createProject": "Please create or load a project first",
   // Tooltips
   "tooltip.drawer": "The party who issues (draws) the Export Agreement, typically the seller or exporter.",
