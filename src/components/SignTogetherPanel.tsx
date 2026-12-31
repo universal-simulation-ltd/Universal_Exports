@@ -131,14 +131,14 @@ const SignTogetherPanel = ({ token, drafterName, drafterSignature, onSigned, onC
         <div className="space-y-3">
           <div className={cn("rounded-md bg-background p-2 border border-border transition-shadow", ring("name"))}>
             <p className="text-xs text-muted-foreground">{t("together.theirName")}</p>
-            <p className="text-sm font-medium min-h-5 wrap-break-word">{peer.draftName || "—"}</p>
+            <p className="text-sm font-medium min-h-5 wrap-break-word">{peer.draftName || "-"}</p>
           </div>
           <div className={cn("rounded-md bg-background p-2 border border-border transition-shadow", ring("signature"))}>
             <p className="text-xs text-muted-foreground">{t("together.theirSignature")}</p>
             <div className="h-[72px] flex items-center justify-center">
               {peer.ink
                 ? <img src={peer.ink} alt={t("together.theirSignature")} className="max-h-[72px] max-w-full object-contain" />
-                : <span className="text-xs text-muted-foreground">—</span>}
+                : <span className="text-xs text-muted-foreground">-</span>}
             </div>
           </div>
           {peer.signed && (

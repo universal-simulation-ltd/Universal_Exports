@@ -45,7 +45,7 @@ interface Props {
 }
 
 function formatDateTime(lang: string, iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
   } catch {

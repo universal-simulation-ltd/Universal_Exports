@@ -162,7 +162,7 @@ export default function Auth() {
                   type="button"
                   onClick={handleResend}
                   disabled={resending}
-                  className="text-primary underline-offset-4 hover:underline font-medium disabled:opacity-60"
+                  className="text-orange-700 dark:text-primary underline-offset-4 hover:underline font-medium disabled:opacity-60"
                 >
                   {resending ? t('auth.sending') : t('auth.resend')}
                 </button>
@@ -178,7 +178,7 @@ export default function Auth() {
                     href="https://www.gov.uk/limited-company-formation/register-your-company"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-orange-700 dark:text-primary underline-offset-4 hover:underline"
                   >
                     {t('auth.register')}
                   </a>
@@ -191,7 +191,7 @@ export default function Auth() {
             {mode === 'signin' ? t('auth.noId') : t('auth.haveId')}{' '}
             <button
               type="button"
-              className="text-primary underline-offset-4 hover:underline font-medium"
+              className="text-orange-700 dark:text-primary underline-offset-4 hover:underline font-medium"
               onClick={switchMode}
             >
               {mode === 'signin' ? t('auth.createFree') : t('auth.signIn')}

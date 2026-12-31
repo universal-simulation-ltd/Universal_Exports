@@ -1,7 +1,7 @@
 import { ProjectData } from './projectStore'
 import type { CatalogueProduct } from './productCatalogueStore'
 
-// Hardcoded demo catalogue products — merged into the catalogue state when demo loads
+// Hardcoded demo catalogue products, merged into the catalogue state when demo loads
 export const DEMO_CATALOGUE: CatalogueProduct[] = [
   {
     id: 'demo-p1',
@@ -36,7 +36,7 @@ export const DEMO_CATALOGUE: CatalogueProduct[] = [
 // precision cutting tools to Dubois Équipements SAS (France).
 export const DEMO_PROJECT: ProjectData = {
   id: 'demo-example-project',
-  name: 'Example: UK Export — Precision Tools to France',
+  name: 'Example: UK Export, Precision Tools to France',
   createdAt: '2026-03-01T09:00:00.000Z',
   role: 'seller',
   eboxyGenerated: false,
@@ -97,14 +97,14 @@ export const DEMO_PROJECT: ProjectData = {
     // ── Shipment ─────────────────────────────────────────────────────────────
     shipment: {
       goodsDescription:
-        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments — hardened steel and stainless steel, boxed',
+        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments, hardened steel and stainless steel, boxed',
       incoterms: 'CIF',
       transportMode: 'Sea',
       portLoading: 'London, United Kingdom',
       portDischarge: 'Saint-Malo, France',
       shippingDate: '2026-04-14',
       expectedArrival: '2026-04-17',
-      vesselFlight: 'Brittany Ferries — MV Cotentin',
+      vesselFlight: 'Brittany Ferries, MV Cotentin',
     },
 
     // ── Product Details ───────────────────────────────────────────────────────
@@ -129,7 +129,7 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-03-01',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       notes:
         'Valid for 30 days. Prices exclude delivery. CIF Saint-Malo terms apply. Subject to standard terms & conditions.',
@@ -141,7 +141,7 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-03-12',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       notes: 'Please confirm receipt and expected dispatch date.',
     },
@@ -152,7 +152,7 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-04-10',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       notes:
         'Payment due 30 days from date of invoice. Bank details as per the enclosed Export Agreement.',
@@ -164,7 +164,7 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-04-14',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       notes: 'Goods dispatched in 3 pallets. Please inspect on receipt.',
     },
@@ -184,9 +184,9 @@ export const DEMO_PROJECT: ProjectData = {
       referenceNo: 'CoO-2026-0089',
       date: '2026-04-10',
       placeOfIssue: 'London, United Kingdom',
-      transport: 'Sea — Brittany Ferries, MV Cotentin',
+      transport: 'Sea, Brittany Ferries, MV Cotentin',
       goodsDescription:
-        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments — hardened and stainless steel, boxed',
+        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments, hardened and stainless steel, boxed',
       declaration:
         'We, the undersigned, hereby declare that the goods described above originate in the United Kingdom and qualify for UK preferential origin under the UK–EU Trade and Cooperation Agreement.',
       notes: 'Origin declaration supports zero-tariff preferential treatment.',
@@ -209,7 +209,7 @@ export const DEMO_PROJECT: ProjectData = {
       measurement: '1.2 m³',
       freightTerms: 'Freight Prepaid',
       goodsDescription:
-        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments — hardened and stainless steel, boxed on 3 pallets',
+        'Precision CNC cutting tools, industrial drill bits and digital measuring instruments, hardened and stainless steel, boxed on 3 pallets',
       referenceNo: 'BL-2026-0089',
       date: '2026-04-14',
       placeOfIssue: 'London, United Kingdom',
@@ -223,7 +223,7 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-04-21',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       notes: 'Payment received in full. Thank you for your business.',
     },
@@ -236,7 +236,7 @@ export const DEMO_PROJECT: ProjectData = {
       counterparty: 'Dubois Équipements SAS',
       amount: '175.00',
       docCurrency: 'GBP',
-      notes: 'Credit note issued for return of 2 units — Industrial HSS Drill Bit (MIL-DRILL-HSS) found damaged on arrival.',
+      notes: 'Credit note issued for return of 2 units, Industrial HSS Drill Bit (MIL-DRILL-HSS) found damaged on arrival.',
     },
 
     // ── Customs / Tariffs ─────────────────────────────────────────────────────
@@ -264,7 +264,7 @@ export const DEMO_PROJECT: ProjectData = {
           measures: [],
         },
       ]),
-      // Export compliance checklist — all ticked for the demo
+      // Export compliance checklist, all ticked for the demo
       exportCds: 'true',
       exportLicence: 'true',
       exportEori: 'true',
@@ -272,7 +272,7 @@ export const DEMO_PROJECT: ProjectData = {
       exportSanctions: 'true',
     },
 
-    // ── Handy Tools — Getting Started checklist (all pre-ticked for demo) ────
+    // ── Handy Tools, Getting Started checklist (all pre-ticked for demo) ────
     'handy-tools': {
       gettingStartedChecked: JSON.stringify([true, true, true, true]),
     },
@@ -283,12 +283,12 @@ export const DEMO_PROJECT: ProjectData = {
       date: '2026-03-14',
       issuedBy: 'Universal Simulation Ltd',
       counterparty: 'Dubois Équipements SAS',
-      amount: '9825.00',
+      amount: '9879.00',
       docCurrency: 'GBP',
       lcNumber: 'LC-DBE-2026-004',
       lcDateOfIssue: '2026-03-14',
       lcExpiryDate: '2026-05-14',
-      lcAmount: '9825.00',
+      lcAmount: '9879.00',
       lcCurrency: 'GBP',
       lcIssuingBank: 'BNP Paribas, Saint-Malo',
       lcAdvisingBank: 'HSBC, London',

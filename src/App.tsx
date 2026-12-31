@@ -113,7 +113,7 @@ function AppShell() {
       {signedOutEditor && (
         <div className="shrink-0 border-b border-border bg-secondary/60 px-4 py-1.5 text-center text-xs text-muted-foreground">
           {t("app.demoBanner")}{" "}
-          <Link to="/auth" className="font-medium text-primary underline-offset-2 hover:underline">
+          <Link to="/auth" className="font-medium text-orange-700 dark:text-primary underline-offset-2 hover:underline">
             {t("auth.signIn")}
           </Link>
         </div>

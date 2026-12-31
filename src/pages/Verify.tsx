@@ -32,7 +32,7 @@ type Outcome =
   | { kind: "none" };
 
 function formatDateTime(lang: string, iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   try {
     return new Intl.DateTimeFormat(lang, { dateStyle: "long", timeStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) + " UTC";
   } catch {
@@ -158,7 +158,7 @@ const Verify = () => {
                 <span className="text-muted-foreground">{e.label}</span>
                 <span className="text-foreground wrap-break-word">
                   {e.at ? formatDateTime(lang, e.at) : t("verify.notRecorded")}
-                  {e.who && e.at ? ` — ${e.who}` : ""}
+                  {e.who && e.at ? `, ${e.who}` : ""}
                 </span>
               </li>
             ))}

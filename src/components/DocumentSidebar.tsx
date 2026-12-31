@@ -236,10 +236,10 @@ const DocumentSidebar = ({ selected, onSelect, disabled, disabledDocs = [], inco
     const isDisabled = !accepted;
     return `w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
       isActive
-        ? "bg-primary text-primary-foreground"
+        ? "bg-orange-700 text-white dark:bg-primary dark:text-primary-foreground"
         : isDisabled
           ? "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
-          : "bg-primary/10 text-primary hover:bg-primary/20"
+          : "bg-primary/10 text-orange-700 dark:text-primary hover:bg-primary/20"
     }`;
   };
 

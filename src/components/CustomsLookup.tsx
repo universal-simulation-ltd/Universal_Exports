@@ -360,7 +360,7 @@ const CustomsLookup = ({ allForms, onFieldChange, formData, extraProducts, origi
         <p className="text-sm text-muted-foreground mt-1">
           {fillNodes(t("customs.intro"), {
             link: (
-              <a href="https://www.trade-tariff.service.gov.uk/find_commodity" target="_blank" rel="noopener noreferrer" className="text-primary underline hover:no-underline">
+              <a href="https://www.trade-tariff.service.gov.uk/find_commodity" target="_blank" rel="noopener noreferrer" className="text-orange-700 dark:text-primary underline hover:no-underline">
                 UK Trade Tariff
               </a>
             ),
@@ -486,7 +486,7 @@ const CustomsLookup = ({ allForms, onFieldChange, formData, extraProducts, origi
                         {(taxChips.length > 0 || additionalChips.length > 0) && (
                           <div className="flex items-center gap-1 flex-wrap">
                             {taxChips.map((chip, i) => (
-                              <span key={i} className="inline-flex items-center text-[10px] font-medium bg-primary/10 text-primary rounded px-1.5 py-0.5">
+                              <span key={i} className="inline-flex items-center text-[10px] font-medium bg-primary/10 text-orange-700 dark:text-primary rounded px-1.5 py-0.5">
                                 {chip}
                               </span>
                             ))}
@@ -708,7 +708,7 @@ const TariffResultCard = ({ result, filterMeasure }: { result: TariffResult; fil
         </div>
       </div>
     )}
-    <a href={`https://www.trade-tariff.service.gov.uk/commodities/${result.hsCode}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+    <a href={`https://www.trade-tariff.service.gov.uk/commodities/${result.hsCode}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-orange-700 dark:text-primary hover:underline">
       {t("customs.viewOnGovUk")} <ExternalLink className="h-3 w-3" />
     </a>
   </div>

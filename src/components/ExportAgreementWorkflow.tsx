@@ -28,7 +28,7 @@ import {
   QrCode,
   FileCode,
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import SignaturePad from "@/components/SignaturePad";
@@ -305,8 +305,9 @@ const ExportAgreementWorkflow = ({
       toast.error(t("wf.needName"));
       return;
     }
-    const today = new Date();
-    onFieldChange("confirmDate", format(today, "yyyy-MM-dd"));
+    // The date they picked goes on the signed copy; today when they left it empty.
+    const signedOn = formData["confirmDate"] ? parseISO(formData["confirmDate"]) : new Date();
+    onFieldChange("confirmDate", format(signedOn, "yyyy-MM-dd"));
     // Signed on a phone through the Hub app by a confirmed Universal ID: the
     // signed copy says so under the signature, with a QR to check it.
     let attest: AgreementSignatureBlock["attest"];
@@ -319,7 +320,7 @@ const ExportAgreementWorkflow = ({
     const { blob, url, labelQr } = await buildPdfWithViewLink({
       name: signerName.trim(),
       dataUrl: signature,
-      date: format(today, "PPP"),
+      date: format(signedOn, "PPP"),
       stampDataUrl: stamp.startsWith("data:") ? stamp : undefined,
       attest,
     });
@@ -330,7 +331,7 @@ const ExportAgreementWorkflow = ({
     setFinalUrl(null);
     setQrInfo(labelQr);
     toast.success(t("wf.signatureApplied"));
-  }, [generatedUrl, signature, signerName, stamp, signatureAttest, buildPdfWithViewLink, onFieldChange, signedUrl, finalUrl, t]);
+  }, [generatedUrl, signature, signerName, formData, stamp, signatureAttest, buildPdfWithViewLink, onFieldChange, signedUrl, finalUrl, t]);
 
   // ── Upload the counter-signed / finalised PDF (They Sign) ──────────────────
   const handleUploadSignedPdf = useCallback((file: File | undefined) => {
@@ -499,7 +500,7 @@ const ExportAgreementWorkflow = ({
                     <PopoverContent className="w-auto p-0" align="start">
                       <Calendar
                         mode="single"
-                        selected={formData["confirmDate"] ? new Date(formData["confirmDate"]) : undefined}
+                        selected={formData["confirmDate"] ? parseISO(formData["confirmDate"]) : undefined}
                         onSelect={(date) => onFieldChange("confirmDate", date ? format(date, "yyyy-MM-dd") : "")}
                         initialFocus
                         className={cn("p-3 pointer-events-auto")}

@@ -238,7 +238,7 @@ const EboxyCheckItem = ({ check, onNavigate }: {
                 <button
                   key={link.docId}
                   onClick={() => onNavigate?.(link.docId)}
-                  className="text-xs text-primary hover:underline font-medium"
+                  className="text-xs text-orange-700 dark:text-primary hover:underline font-medium"
                 >
                   → {link.label}
                 </button>
@@ -547,7 +547,7 @@ const MainContent = ({
   // importing, so the extracted documents can be checked against it. Prefilled
   // on the example project; required (gates the upload button) otherwise.
   const [potTotal, setPotTotal] = useState("");
-  useEffect(() => { if (demoParties) setPotTotal("9825.00"); }, [demoParties]);
+  useEffect(() => { if (demoParties) setPotTotal("9879.00"); }, [demoParties]);
 
   const handleUploadPdfs = useCallback(() => {
     onFieldChange?.("pointOfTruthTotal", potTotal.trim());
@@ -1016,7 +1016,7 @@ const MainContent = ({
                     <p className="text-sm font-medium text-foreground">{t("example.title")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t("example.desc")}</p>
                     {savedProjects.length === 0 && (
-                      <p className="text-xs text-primary mt-1 font-medium">{t("example.new")}</p>
+                      <p className="text-xs text-orange-700 dark:text-primary mt-1 font-medium">{t("example.new")}</p>
                     )}
                   </div>
                 </button>
@@ -1791,7 +1791,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           const PartyCard = ({ label, party }: { label: string; party: typeof yourDetails }) => (
             <div className="rounded-md border border-border p-4 space-y-1">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{label}</p>
-              <p className="text-sm font-semibold text-foreground">{party.registeredName || "—"}</p>
+              <p className="text-sm font-semibold text-foreground">{party.registeredName || "-"}</p>
               {party.tradingName && <p className="text-xs text-muted-foreground">{t("overview.tradingAs")}: {party.tradingName}</p>}
               {party.companyNumber && <p className="text-xs text-muted-foreground">{t("overview.company")}: {party.companyNumber}</p>}
               {party.vatNumber && <p className="text-xs text-muted-foreground">{t("overview.vat")}: {party.vatNumber}</p>}
@@ -1979,8 +1979,8 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                 const activeDomestic = tradeTypeOverride ? tradeTypeOverride === "domestic" : (autoDomestic === true);
                 const activeInternational = tradeTypeOverride ? tradeTypeOverride === "international" : (autoDomestic === false);
                 const isOverridden = tradeTypeOverride && bothCountriesSet && ((tradeTypeOverride === "domestic" && !autoDomestic) || (tradeTypeOverride === "international" && autoDomestic));
-                const yourDisplay = yourDetails.country || "—";
-                const otherDisplay = otherParty.country || "—";
+                const yourDisplay = yourDetails.country || "-";
+                const otherDisplay = otherParty.country || "-";
                 return (
                   <div className="space-y-2">
                     <div className="u-tabs w-full" role="group">
@@ -2064,14 +2064,14 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                   </div>
                 ))}
               </div>
-              <div className="w-full flex items-center gap-2 text-sm font-medium text-success">
+              <div className="w-full flex items-center gap-2 text-sm font-medium text-green-700 dark:text-success">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{t("ai.noDiscrepancies")}</span>
               </div>
               <p className="text-xs text-muted-foreground italic">
                 {t("ai.exampleLive")}
               </p>
-              <div className="flex items-center gap-2 text-primary animate-pulse">
+              <div className="flex items-center gap-2 text-orange-700 dark:text-primary animate-pulse">
                 <ArrowLeft className="h-5 w-5 shrink-0" />
                 <p className="text-sm font-medium">{t("ai.chooseSection")}</p>
               </div>
@@ -2141,7 +2141,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 text-primary text-sm font-semibold animate-bounce">
+              <div className="flex items-center gap-1.5 text-orange-700 dark:text-primary text-sm font-semibold animate-bounce">
                 <ArrowRight className="h-4 w-4 rotate-90" />
                 <span>{potTotal.trim() ? t("ai.clickImport") : t("ai.confirmAbove")}</span>
               </div>
@@ -2487,7 +2487,11 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               const rules = JSON.parse(allForms["customs"]?.appliedRules || "[]");
               return (Array.isArray(rules) ? rules : [])
                 .map((r: { productName?: string; hsCode?: string; thirdCountryDuty?: string; preferentialDuty?: string | null; vat?: string }) => {
-                  const goods = goodsValueByName[r.productName || ""] || 0;
+                  // Products sharing one HS code are applied as one rule named "A + B",
+                  // so its goods value is the sum of theirs.
+                  const name = r.productName || "";
+                  const goods = goodsValueByName[name]
+                    ?? name.split(" + ").reduce((sum, part) => sum + (goodsValueByName[part] ?? 0), 0);
                   const dutyRate = parsePct(r.preferentialDuty || r.thirdCountryDuty);
                   const vatRate = parsePct(r.vat);
                   const dutyCostNum = goods * (dutyRate / 100);
@@ -2601,9 +2605,9 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                         {providedDocuments.map((d) => (
                           <tr key={d.label} className="border-t border-border">
                             <td className="px-3 py-2 text-foreground">{DOC_TITLE_KEYS[d.docId] ? t(DOC_TITLE_KEYS[d.docId]) : d.label}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{d.reference || "—"}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{d.date ? date(d.date) : "—"}</td>
-                            <td className="px-3 py-2 text-right text-muted-foreground">{d.value || "—"}</td>
+                            <td className="px-3 py-2 text-muted-foreground">{d.reference || "-"}</td>
+                            <td className="px-3 py-2 text-muted-foreground">{d.date ? date(d.date) : "-"}</td>
+                            <td className="px-3 py-2 text-right text-muted-foreground">{d.value || "-"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2823,7 +2827,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                         rel="noopener noreferrer"
                         className={cn(
                           "text-sm font-medium hover:underline inline-flex items-center gap-1",
-                          gsChecked[i] ? "line-through text-muted-foreground" : "text-primary"
+                          gsChecked[i] ? "line-through text-muted-foreground" : "text-orange-700 dark:text-primary"
                         )}
                       >
                         {t(item.label)} <ExternalLink className="h-3 w-3 shrink-0" />
@@ -2942,7 +2946,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                         return (
                           <tr key={i} className="border-b border-border/50 last:border-0">
                             <td className="py-2 pr-4 font-medium text-foreground">{product.name}</td>
-                            <td className="py-2 pr-4 text-muted-foreground font-mono text-xs">{product.hsCode || "—"}</td>
+                            <td className="py-2 pr-4 text-muted-foreground font-mono text-xs">{product.hsCode || "-"}</td>
                             <td className="py-2 pr-4 text-right text-foreground">{line.units}</td>
                             <td className="py-2 text-right text-foreground">{withCurr(lineTotal(line, product))}</td>
                           </tr>
@@ -2980,12 +2984,12 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             </div>
             <div className="grid grid-cols-2 gap-4 max-w-lg">
               {[
-                [t("txn.drawer"), field("drawer") || (role === "seller" ? yourDetails.registeredName : otherParty.registeredName) || "—"],
-                [t("txn.drawee"), field("drawee") || (role === "buyer" ? yourDetails.registeredName : otherParty.registeredName) || "—"],
-                [t("txn.payee"), field("payee") || (role === "seller" ? yourDetails.registeredName : otherParty.registeredName) || "—"],
+                [t("txn.drawer"), field("drawer") || (role === "seller" ? yourDetails.registeredName : otherParty.registeredName) || "-"],
+                [t("txn.drawee"), field("drawee") || (role === "buyer" ? yourDetails.registeredName : otherParty.registeredName) || "-"],
+                [t("txn.payee"), field("payee") || (role === "seller" ? yourDetails.registeredName : otherParty.registeredName) || "-"],
                 [t("txn.currency"), field("currency") || "GBP"],
-                [t("txn.placeOfIssue"), field("placeOfIssue") || "—"],
-                [t("ship.incoterms"), field("incoterms") || "—"],
+                [t("txn.placeOfIssue"), field("placeOfIssue") || "-"],
+                [t("ship.incoterms"), field("incoterms") || "-"],
               ].map(([label, value]) => (
                 <div key={label}>
                   <p className="text-xs text-muted-foreground">{label}</p>
@@ -2994,11 +2998,11 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               ))}
               <div className="col-span-2">
                 <p className="text-xs text-muted-foreground">{t("txn.paymentTerms")}</p>
-                <p className="text-sm font-medium text-foreground">{field("paymentTerms") || "—"}</p>
+                <p className="text-sm font-medium text-foreground">{field("paymentTerms") || "-"}</p>
               </div>
               <div className="col-span-2">
                 <p className="text-xs text-muted-foreground">{t("txn.endorsementNotes")}</p>
-                <p className="text-sm font-medium text-foreground">{field("endorsementNotes") || "—"}</p>
+                <p className="text-sm font-medium text-foreground">{field("endorsementNotes") || "-"}</p>
               </div>
             </div>
             <div className="flex gap-2 mt-2">
@@ -3072,10 +3076,10 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             )}
             <div className="grid grid-cols-2 gap-4 max-w-lg">
               {[
-                [t("ship.incoterms"), field("incoterms") || allForms["transaction"]?.incoterms || "—"],
-                [t("ship.transportMode"), field("transportMode") || "—"],
-                [t("ship.portLoading"), field("portLoading") || "—"],
-                [t("ship.portDischarge"), field("portDischarge") || "—"],
+                [t("ship.incoterms"), field("incoterms") || allForms["transaction"]?.incoterms || "-"],
+                [t("ship.transportMode"), field("transportMode") || "-"],
+                [t("ship.portLoading"), field("portLoading") || "-"],
+                [t("ship.portDischarge"), field("portDischarge") || "-"],
               ].map(([label, value]) => (
                 <div key={label}>
                   <p className="text-xs text-muted-foreground">{label}</p>
@@ -3250,7 +3254,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                      </table>
                    </div>
                     {allPicked && (
-                      <div className="rounded-md bg-primary/10 border border-primary/20 px-4 py-3 text-sm text-primary font-medium animate-fade-in">
+                      <div className="rounded-md bg-primary/10 border border-primary/20 px-4 py-3 text-sm text-orange-700 dark:text-primary font-medium animate-fade-in">
                         ✓ {t("pick.allPicked")}
                       </div>
                     )}
@@ -3325,7 +3329,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.transportOptional")}</label>
-                 <Input placeholder={t("cert.transportPlaceholder")} className="bg-secondary/50" value={docField("transport", [ship.transportMode, ship.vesselFlight].filter(Boolean).join(" — "))} onChange={set("transport")} />
+                 <Input placeholder={t("cert.transportPlaceholder")} className="bg-secondary/50" value={docField("transport", [ship.transportMode, ship.vesselFlight].filter(Boolean).join(", "))} onChange={set("transport")} />
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.goods")}</label>
@@ -3712,7 +3716,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                     <Button
                       variant="outline"
                       className="flex-1 justify-center"
-                      onClick={() => toast.info(`${t("doc.generate")} — ${t("toast.comingSoon")}`)}
+                      onClick={() => toast.info(`${t("doc.generate")}: ${t("toast.comingSoon")}`)}
                     >
                       <Wand2 className="mr-2 h-4 w-4" />
                       {t("doc.generate")}

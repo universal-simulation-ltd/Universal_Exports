@@ -157,7 +157,7 @@ const Sign = () => {
     const pdfWindow = window.open("about:blank", "_blank");
     const projectName = record?.project_name || heading;
     if (pdfWindow) {
-      pdfWindow.document.title = `${heading} — ${projectName}`;
+      pdfWindow.document.title = `${heading}: ${projectName}`;
       pdfWindow.document.documentElement.lang = lang;
       writeNote(pdfWindow.document, heading, projectName, t("sign.tabLoading"));
     }

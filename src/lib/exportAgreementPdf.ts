@@ -412,7 +412,14 @@ export async function buildAgreementPdf(input: AgreementPdfInput): Promise<Built
     // the awaiting side so it can be completed on a printed copy.
     doc.setFontSize(9);
     doc.setTextColor(100, 116, 139);
-    if (party.role) {
+    if (sig?.name && sig.name !== party.name) {
+      // The person who signed for the party, then their role.
+      const who = `Signed by: ${[sig.name, party.role].filter(Boolean).join(", ")}`;
+      for (const l of doc.splitTextToSize(who, lineW) as string[]) {
+        doc.text(l, x, cy);
+        cy += 13;
+      }
+    } else if (party.role) {
       doc.text(`Role: ${party.role}`, x, cy);
       cy += 13;
     } else if (!sig) {

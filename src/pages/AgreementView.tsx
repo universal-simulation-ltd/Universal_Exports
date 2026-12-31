@@ -140,7 +140,7 @@ const AgreementView = () => {
             {snap.fields.map((f) => (
               <div key={f.label} className="contents">
                 <dt className="text-muted-foreground">{f.label}</dt>
-                <dd className="text-foreground wrap-break-word">{f.value || "—"}</dd>
+                <dd className="text-foreground wrap-break-word">{f.value || "-"}</dd>
               </div>
             ))}
           </dl>
@@ -164,10 +164,10 @@ const AgreementView = () => {
             <tbody>
               {snap.products.map((p, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0">
-                  <td className="py-1.5">{p.name || "—"}</td>
-                  <td className="py-1.5">{p.units || "—"}</td>
-                  <td className="py-1.5 text-right">{p.unitPrice || "—"}</td>
-                  <td className="py-1.5 text-right">{p.total || "—"}</td>
+                  <td className="py-1.5">{p.name || "-"}</td>
+                  <td className="py-1.5">{p.units || "-"}</td>
+                  <td className="py-1.5 text-right">{p.unitPrice || "-"}</td>
+                  <td className="py-1.5 text-right">{p.total || "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -203,10 +203,10 @@ const AgreementView = () => {
             <tbody>
               {snap.documents.map((d, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0">
-                  <td className="py-1.5">{d.label || "—"}</td>
-                  <td className="py-1.5">{d.reference || "—"}</td>
-                  <td className="py-1.5">{d.date || "—"}</td>
-                  <td className="py-1.5 text-right">{d.value || "—"}</td>
+                  <td className="py-1.5">{d.label || "-"}</td>
+                  <td className="py-1.5">{d.reference || "-"}</td>
+                  <td className="py-1.5">{d.date || "-"}</td>
+                  <td className="py-1.5 text-right">{d.value || "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -232,10 +232,10 @@ const AgreementView = () => {
             <tbody>
               {snap.tariffs.map((t, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0">
-                  <td className="py-1.5">{t.product || "—"}</td>
-                  <td className="py-1.5">{t.hsCode || "—"}</td>
-                  <td className="py-1.5">{t.duty || "—"}</td>
-                  <td className="py-1.5 text-right">{t.vat || "—"}</td>
+                  <td className="py-1.5">{t.product || "-"}</td>
+                  <td className="py-1.5">{t.hsCode || "-"}</td>
+                  <td className="py-1.5">{t.duty || "-"}</td>
+                  <td className="py-1.5 text-right">{t.vat || "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -250,7 +250,7 @@ const AgreementView = () => {
         {snap.signedBy ? (
           <p className="text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            {snap.signedBy.name} — {snap.signedBy.date}
+            {snap.signedBy.name}, {snap.signedBy.date}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">{t("view.awaiting")}</p>

@@ -46,7 +46,7 @@ export default function Landing() {
         <div className={`${CONTAINER} py-8 md:py-12`}>
           {/* Hero title — spans both columns */}
           <h1 className="text-3xl md:text-4xl lg:text-[2.6rem] font-semibold tracking-tight text-foreground leading-[1.15] text-center mb-3 md:mb-4">
-            {t("landing.heroA")} <span className="text-primary">{t("landing.heroB")}</span>
+            {t("landing.heroA")} <span className="text-orange-600 dark:text-primary">{t("landing.heroB")}</span>
           </h1>
           {/* Subheader — straddles both columns */}
           <p className="text-sm md:text-base text-muted-foreground text-center max-w-2xl mx-auto mb-8 md:mb-10">
@@ -67,7 +67,7 @@ export default function Landing() {
                   key={f.title}
                   className="flex items-start gap-3 rounded-lg border border-border bg-card/60 px-3.5 py-3"
                 >
-                  <div className="shrink-0 mt-0.5 h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                  <div className="shrink-0 mt-0.5 h-8 w-8 rounded-md bg-primary/10 text-orange-700 dark:text-primary flex items-center justify-center">
                     <f.icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -177,7 +177,7 @@ export default function Landing() {
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {t("example.desc")}
                         </p>
-                        <p className="text-xs text-primary mt-1 font-medium">
+                        <p className="text-xs text-orange-700 dark:text-primary mt-1 font-medium">
                           {t("example.new")}
                         </p>
                       </div>

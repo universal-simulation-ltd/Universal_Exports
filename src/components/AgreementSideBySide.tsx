@@ -120,11 +120,11 @@ const AgreementSideBySide = ({ snapshot, supplied }: Props) => {
                     <tr key={r.key} className="border-b border-border/50 last:border-0 align-top">
                       <td className="py-1.5 pr-3 wrap-break-word hyphens-auto" lang={supplied?.binding ?? "en"}>
                         <span className="block text-xs text-muted-foreground">{r.label}</span>
-                        {r.value || "—"}
+                        {r.value || "-"}
                       </td>
                       <td className="py-1.5 wrap-break-word hyphens-auto" lang={target}>
                         <span className="block text-xs text-muted-foreground">{tr?.label || r.label}</span>
-                        {tr?.value || "—"}
+                        {tr?.value || "-"}
                       </td>
                     </tr>
                   );

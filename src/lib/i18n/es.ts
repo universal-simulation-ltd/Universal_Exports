@@ -187,7 +187,7 @@ export const es: Messages = {
   "sign.notFoundBody": "Este enlace de contrafirma no es válido o se ha revocado. Pida un enlace nuevo al remitente.",
   "sign.kicker": "Solicitud de contrafirma",
   "sign.intro": "Se le ha pedido que contrafirme este acuerdo de exportación. Abra y revise el documento antes de firmar abajo.",
-  "sign.signedTitle": "Firmado — gracias",
+  "sign.signedTitle": "Firmado, gracias",
   "sign.signedBy": "Contrafirmado por {name} el {date}.",
   "sign.signatureAlt": "Contrafirma",
   "sign.open": "Abrir documento",

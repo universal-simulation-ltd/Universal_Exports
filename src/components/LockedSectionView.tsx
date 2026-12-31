@@ -65,7 +65,7 @@ const LockedSectionView = ({ title, fields, onEdit, colSpanFields = [], branding
         {fields.map(([label, value]) => (
           <div key={label} className={colSpanFields.includes(label) ? "col-span-2" : ""}>
             <p className="text-xs text-muted-foreground">{t(label)}</p>
-            <p className="text-sm font-medium text-foreground">{value ? date(value) : "—"}</p>
+            <p className="text-sm font-medium text-foreground">{value ? date(value) : "-"}</p>
           </div>
         ))}
       </div>

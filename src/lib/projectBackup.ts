@@ -82,7 +82,7 @@ export async function readBackupFile(file: File): Promise<ProjectData> {
     throw new BackupError("backup.notBackup", "That file isn't a Universal Exports backup.");
   }
   if (typeof data.version === "number" && data.version > VERSION) {
-    throw new BackupError("backup.newer", "This backup was made by a newer version of Universal Exports — update the app to open it.");
+    throw new BackupError("backup.newer", "This backup was made by a newer version of Universal Exports. Update the app to open it.");
   }
 
   return {

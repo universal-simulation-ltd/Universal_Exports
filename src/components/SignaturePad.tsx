@@ -333,7 +333,7 @@ const SignaturePad = ({ value, onChange: onChangeProp, attestation, onAttestatio
             <p>{t("pad.scanBody")}</p>
             {mobilePin && (
               <div className="rounded-md bg-primary/10 border border-primary/30 p-2 flex items-center gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">{t("pad.pin")}</span>
+                <span className="text-[10px] uppercase tracking-wider text-orange-700 dark:text-primary font-semibold">{t("pad.pin")}</span>
                 <span className="font-mono text-lg font-bold tracking-[0.3em] text-foreground">
                   {mobilePin}
                 </span>
@@ -366,7 +366,7 @@ const SignaturePad = ({ value, onChange: onChangeProp, attestation, onAttestatio
             <button
               type="button"
               onClick={regenerateMobileToken}
-              className="text-[11px] text-primary hover:underline py-1"
+              className="text-[11px] text-orange-700 dark:text-primary hover:underline py-1"
             >
               {t("pad.newCode")}
             </button>
@@ -378,7 +378,7 @@ const SignaturePad = ({ value, onChange: onChangeProp, attestation, onAttestatio
         <p className="text-xs text-emerald-700 dark:text-emerald-400 flex flex-wrap items-center gap-x-1.5" data-testid="phone-attested">
           <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{fill(t("pad.attested"), { email: attested.signerEmail, time: formatAttestLocal(attested.signedAt, lang) })}</span>
-          <a href={attested.checkUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+          <a href={attested.checkUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-700 dark:text-primary hover:underline">
             {t("pad.attestedCheck")}
           </a>
         </p>

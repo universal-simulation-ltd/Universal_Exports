@@ -228,7 +228,7 @@ const WorkflowAnimation = () => {
             <circle cx="300" cy="160" r="2" fill="#ffffff" stroke="none" />
             <circle cx="300" cy="200" r="2" fill="#ffffff" stroke="none" />
           </g>
-          <text className="ue-accent-text" x="300" y="252" textAnchor="middle" fontSize="11" fontFamily="ui-sans-serif, system-ui" fontWeight="600" fill="hsl(20 90% 36%)">
+          <text className="ue-accent-text" x="300" y="263" textAnchor="middle" fontSize="11" fontFamily="ui-sans-serif, system-ui" fontWeight="600" fill="hsl(20 90% 36%)">
             Universal Exports AI
           </text>
 
