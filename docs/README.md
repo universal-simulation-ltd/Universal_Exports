@@ -57,6 +57,37 @@ pattern as the other sections and prefill from Your Details, the counterparty an
 the Shipment section (ports, vessel, goods description, country of origin). This
 brings the set in line with IncoDocs / Shipping Solutions.
 
+## Buying in: the importer's side (2026-12-31)
+
+A project's role decides who does what (`lib/docRoles.ts`): the seller is the
+exporter and shipper, the buyer the importer and consignee, whichever of them
+is using the app. Documents the other side sends (`isReceivedDoc`) are recorded
+by reference, date and amount, and have no Download PDF, because they are not
+yours to issue.
+
+- **Tariffs** (`components/CustomsLookup.tsx`, `lib/tariff.ts`): asks the UK
+  Trade Tariff for each code *with the country of origin*, because the lower
+  rate and anti-dumping duties are only returned for a named origin. It opens
+  as soon as there are products.
+- **`preferentialDuty` in a saved rule means "the lower rate was chosen"**, not
+  "there is one". The agreement charges it when it is set, and it needs proof
+  of origin, so it is never set by itself.
+- **A duty can be charged by weight** ("£85.00 / 100 kg"). `percentOf` returns
+  null for those: never take the first number out of a duty.
+- **Import VAT** is the measure with no additional code. The ones that carry a
+  code are reliefs, and the service lists them in no fixed order.
+- **Landed cost** (`lib/importCosts.ts`, `components/LandedCost.tsx`): duty on
+  goods, freight and insurance; VAT on that plus the duty and UK costs. The
+  GOV.UK pages it follows are linked in the file. HMRC's monthly rate is
+  fetched for the current month and kept with the project once rules are
+  applied. Only for goods coming into the UK.
+- **Finding a code** (`components/CommodityFinder.tsx`): by words or first
+  digits, declarable codes only. The tariff is searched in English.
+- **Pasting a list** (`lib/productPaste.ts`): spreadsheet rows or a CSV file,
+  headings in any app language.
+- **Saving keeps what the form shows.** Fields shown ready filled in are
+  written when the section is saved or locked (`shownFor` in `MainContent.tsx`).
+
 ## Hosted backups — and the `pending` path that broke every one of them
 
 **Back up this agreement → "Hosted by UNI·SIM"** keeps the export-agreement PDF

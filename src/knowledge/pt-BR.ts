@@ -78,7 +78,7 @@ Uma tarifa é um imposto cobrado sobre as mercadorias quando são importadas. A 
 
 ## Como o app os consulta
 
-Quando você informa um código de mercadoria para um produto, o verificador de tarifas consulta o UK Trade Tariff Service, a base de dados pública de tarifas do governo do Reino Unido, para obter as alíquotas, o IVA e outras medidas desse código. Seu navegador se conecta diretamente ao serviço e envia apenas o código, não o restante do projeto. Como os dados são a tarifa do Reino Unido, o verificador só faz sentido quando uma das partes do negócio está no Reino Unido.
+Quando você informa um código de mercadoria para um produto, o verificador de tarifas consulta o UK Trade Tariff Service, a base de dados pública de tarifas do governo do Reino Unido, para obter as alíquotas, o IVA e outras medidas desse código. Seu navegador se conecta diretamente ao serviço e envia apenas o código e o país de origem da mercadoria, não o restante do projeto. Como os dados são a tarifa do Reino Unido, o verificador só faz sentido quando uma das partes do negócio está no Reino Unido.
 
 Trate o resultado como um ponto de partida útil, não como uma decisão oficial. Se não tiver certeza de uma classificação, confirme-a no serviço oficial ou com um consultor aduaneiro antes de enviar.
 
@@ -201,7 +201,7 @@ As provas da assinatura e a cópia assinada são mantidas por 7 anos após a ass
 
 ## Serviços com que o app se comunica
 
-- **UK Trade Tariff Service** — quando você consulta um código de mercadoria, o código é enviado para lá.
+- **UK Trade Tariff Service**: quando você consulta um código de mercadoria, o código e o país de origem são enviados para lá. Quando você procura um código, as palavras digitadas também são enviadas.
 - **Consulta à Companies House** — quando você consulta o número da sua empresa nos seus dados, ele é verificado pelo servidor da UNI·SIM.
 - **E-mail** — se você pedir ao app que envie uma solicitação de assinatura, o endereço do destinatário, o nome dele e o link de assinatura são repassados ao provedor de e-mail da UNI·SIM para a entrega.
 

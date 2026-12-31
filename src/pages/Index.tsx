@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { loadYourDetails, saveYourDetails, type CompanyDetails } from "@/lib/contactStore";
+import type { CatalogueProduct } from "@/lib/productCatalogueStore";
 import { projectFromHandoff, takeHandoff } from "@/lib/invoicesHandoff";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -179,9 +180,17 @@ const Index = () => {
 
   // Stores the whole project, then marks `sections` saved (and `lock` locked).
   // Nothing is marked, or its unsaved copy dropped, until it really is stored.
-  const store = useCallback(async (sections: string[], message: MessageKey, lock?: string): Promise<boolean> => {
+  // `filled` is what a section's form showed ready filled in and nobody typed:
+  // saving keeps it with the rest of the section.
+  const store = useCallback(async (sections: string[], message: MessageKey, lock?: string, filled?: Record<string, string>): Promise<boolean> => {
+    const section = sections[0];
+    const withFilled = (forms: ProjectData["forms"]) => {
+      const added = Object.entries(filled ?? {}).filter(([key, value]) => value && !forms[section]?.[key]);
+      return added.length ? { ...forms, [section]: { ...forms[section], ...Object.fromEntries(added) } } : forms;
+    };
     const project: ProjectData = {
       ...currentProject,
+      forms: withFilled(currentProject.forms),
       lockedSections: Array.from(new Set([...currentProject.lockedSections, ...(lock ? [lock] : [])])),
       savedSections: Array.from(new Set([...currentProject.savedSections, ...sections])),
     };
@@ -191,6 +200,7 @@ const Index = () => {
     }
     void refreshSavedProjects();
     if (openProjectId.current === project.id) {
+      setForms(withFilled);
       setSavedForms(project.forms);
       setSavedLocks(new Set(project.lockedSections));
       setSavedSections((prev) => new Set([...prev, ...sections]));
@@ -210,6 +220,10 @@ const Index = () => {
   const handleSave = useCallback(() => {
     if (selectedDoc) void store([selectedDoc], "toast.saved");
   }, [selectedDoc, store]);
+
+  const handleSaveSection = useCallback((sectionId: string, filled?: Record<string, string>) => {
+    void store([sectionId], "toast.saved", undefined, filled);
+  }, [store]);
 
   const tryNavigate = useCallback((action: () => void, leavesProject = false) => {
     if (leavesProject ? hasUnsavedChanges : selectedDoc && unsaved.includes(selectedDoc)) {
@@ -279,8 +293,8 @@ const Index = () => {
     setResetKey((k) => k + 1);
   }, []);
 
-  const handleLockSection = useCallback((sectionId: string) => {
-    void store([sectionId], "lock.accepted", sectionId);
+  const handleLockSection = useCallback((sectionId: string, filled?: Record<string, string>) => {
+    void store([sectionId], "lock.accepted", sectionId, filled);
   }, [store]);
 
   const handleUnlockSection = useCallback((sectionId: string) => {
@@ -466,6 +480,11 @@ const Index = () => {
     setForms((prev) => ({ ...prev, "other-party": { ...details } as Record<string, string> }));
   }, []);
 
+  // A commodity code chosen on the customs screen, for a product the project carries itself.
+  const handleOwnProductsChange = useCallback((products: CatalogueProduct[]) => {
+    setForms((prev) => ({ ...prev, "product-details": { ...prev["product-details"], ownProducts: JSON.stringify(products) } }));
+  }, []);
+
   // Check if any basic project data exists (transaction/shipment)
   const hasBasicData = useMemo(() => {
     const hasData = (key: string) => {
@@ -507,13 +526,13 @@ const Index = () => {
       disabled.push("product-details", "coo");
     }
     if (!hasProductData) {
-      disabled.push("estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment");
+      disabled.push("estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment", "customs");
     }
     if (!hasDocsCreated) {
       disabled.push(...lockedDocs);
     }
     if (!hasAnyDocFilled) {
-      disabled.push("eboxy", "customs");
+      disabled.push("eboxy");
     }
     return [...new Set(disabled)];
   }, [hasBasicData, hasProductData, hasDocsCreated, hasAnyDocFilled]);
@@ -524,9 +543,9 @@ const Index = () => {
     const why: Record<string, string> = {};
     for (const id of disabledDocs) {
       if (!hasBasicData && (id === "product-details" || id === "coo")) why[id] = t("sidebar.needsTransaction");
-      else if (!hasProductData && ["estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment"].includes(id)) why[id] = t("sidebar.needsProducts");
+      else if (!hasProductData && ["estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment", "customs"].includes(id)) why[id] = t("sidebar.needsProducts");
       else if (!hasDocsCreated && lockedDocs.includes(id)) why[id] = t("sidebar.needsInvoiceOrPo");
-      else if (!hasAnyDocFilled && (id === "eboxy" || id === "customs")) why[id] = t("sidebar.needsDocument");
+      else if (!hasAnyDocFilled && id === "eboxy") why[id] = t("sidebar.needsDocument");
     }
     return why;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lockedDocs is a constant list
@@ -604,6 +623,8 @@ const Index = () => {
           allForms={forms}
           onFieldChange={handleFieldChange}
           onSave={handleSave}
+          onSaveSection={handleSaveSection}
+          onOwnProductsChange={handleOwnProductsChange}
           savedProjects={savedProjects}
           onLoadProject={handleLoadProject}
           currentProject={currentProject}

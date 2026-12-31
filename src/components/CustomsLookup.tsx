@@ -1,646 +1,444 @@
-import { useState, useCallback, useMemo, useEffect, useRef, useId } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { loadCatalogue, updateCatalogueProduct, CatalogueProduct } from "@/lib/productCatalogueStore";
-import { Search, ExternalLink, Loader2, AlertCircle, ShieldCheck, ChevronDown, ChevronUp, Check, X, Plus, Pencil } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronUp, ExternalLink, Loader2, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import CommodityFinder from "@/components/CommodityFinder";
+import LandedCost from "@/components/LandedCost";
+import { useDealRate } from "@/hooks/useDealRate";
 import { fillNodes } from "@/lib/i18n/format";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
-
-interface TariffMeasure {
-  type: string;
-  duty: string;
-  geoAreaId: string;
-  geoAreaDesc: string;
-}
-
-interface TariffResult {
-  hsCode: string;
-  description: string;
-  basicDutyRate: string;
-  thirdCountryDuty: string;
-  preferentialDuty: string | null;
-  vat: string;
-  additionalDuties: TariffMeasure[];
-  measures: TariffMeasure[];
-  declarable: boolean;
-}
-
-interface AppliedRule {
-  hsCode: string;
-  productName: string;
-  description: string;
-  thirdCountryDuty: string;
-  preferentialDuty: string | null;
-  vat: string;
-  additionalDuties: TariffMeasure[];
-  measures: TariffMeasure[];
-}
-
-const TARIFF_API = "https://www.trade-tariff.service.gov.uk/api/v2";
-
-/** A failed lookup. `key` + `vars` are the message to show (translated by the
- *  component); `message` stays English for logs. */
-class TariffLookupError extends Error {
-  constructor(
-    readonly key: "customs.notFound" | "customs.apiError",
-    readonly vars: Record<string, string>,
-    message: string,
-  ) {
-    super(message);
-    this.name = "TariffLookupError";
-  }
-}
-
-// Accepted spellings/codes for a UK-based party. The tariff data comes from the
-// UK Trade Tariff Service, so the checker is only meaningful when one of the
-// trading parties is in the UK. Country is captured as free text, so we match
-// the common variants. Unknown/empty values are treated as non-UK.
-const UK_COUNTRY_VALUES = new Set([
-  "united kingdom",
-  "uk",
-  "u.k.",
-  "gb",
-  "gbr",
-  "great britain",
-  "england",
-  "scotland",
-  "wales",
-  "northern ireland",
-]);
-
-function isUkBased(country?: string): boolean {
-  if (!country) return false;
-  return UK_COUNTRY_VALUES.has(country.trim().toLowerCase());
-}
-
-/** The parts of a UK Trade Tariff JSON:API `included` resource this reads. */
-interface TariffResource {
-  id: string;
-  type: string;
-  attributes?: {
-    description?: string;
-    import?: boolean;
-    vat?: boolean;
-    verbose_duty?: string;
-    base?: string;
-    basic_third_country_duty?: string;
-    preferential_tariff_duty?: string;
-  };
-  relationships?: Record<string, { data?: { id?: string } | null } | undefined>;
-}
-
-async function lookupCommodity(hsCode: string): Promise<TariffResult> {
-  // Strip non-digits, then right-pad to 10 digits only if under 10 chars
-  const digits = hsCode.replace(/\D/g, "");
-  const code = digits.length >= 10 ? digits.slice(0, 10) : digits.padEnd(10, "0");
-  const res = await fetch(`${TARIFF_API}/commodities/${code}`);
-  if (!res.ok) {
-    if (res.status === 404) throw new TariffLookupError("customs.notFound", { code: hsCode }, `HS Code ${hsCode} not found.`);
-    throw new TariffLookupError("customs.apiError", { status: String(res.status) }, `API error: ${res.status}`);
-  }
-
-  const json = await res.json();
-  const attrs = json.data?.attributes || {};
-  const included: TariffResource[] = json.included || [];
-
-  const summary = included.find((i) => i.type === "import_trade_summary");
-  const summaryAttrs = summary?.attributes || {};
-
-  const mtMap: Record<string, string> = {};
-  const deMap: Record<string, NonNullable<TariffResource["attributes"]>> = {};
-  const gaMap: Record<string, string> = {};
-  for (const i of included) {
-    if (i.type === "measure_type") mtMap[i.id] = i.attributes?.description || i.id;
-    if (i.type === "duty_expression") deMap[i.id] = i.attributes || {};
-    if (i.type === "geographical_area") gaMap[i.id] = i.attributes?.description || i.id;
-  }
-
-  const measures: TariffMeasure[] = included
-    .filter((i) => i.type === "measure" && i.attributes?.import)
-    .map((m) => {
-      const mtId = m.relationships?.measure_type?.data?.id || "";
-      const deId = m.relationships?.duty_expression?.data?.id || "";
-      const geoId = m.relationships?.geographical_area?.data?.id || "";
-      const de = deMap[deId] || {};
-      return {
-        type: mtMap[mtId] || mtId,
-        duty: de.verbose_duty || de.base || "",
-        geoAreaId: geoId,
-        geoAreaDesc: gaMap[geoId] || "",
-      };
-    })
-    .filter((m) => m.duty);
-
-  const seen = new Set<string>();
-  const uniqueMeasures = measures.filter((m) => {
-    const key = `${m.type}|${m.duty}|${m.geoAreaId}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  const vatMeasure = included.find((i) => i.type === "measure" && i.attributes?.vat);
-  let vatRate = "20%";
-  if (vatMeasure) {
-    const deId = vatMeasure.relationships?.duty_expression?.data?.id || "";
-    const de = deMap[deId] || {};
-    if (de.verbose_duty) vatRate = de.verbose_duty;
-  }
-
-  const stripHtml = (s?: string) => s?.replace(/<[^>]*>/g, "") || "";
-
-  return {
-    hsCode: code,
-    description: attrs.formatted_description || attrs.description || "",
-    basicDutyRate: attrs.basic_duty_rate || stripHtml(summaryAttrs.basic_third_country_duty) || "N/A",
-    thirdCountryDuty: stripHtml(summaryAttrs.basic_third_country_duty) || "N/A",
-    preferentialDuty: summaryAttrs.preferential_tariff_duty ? stripHtml(summaryAttrs.preferential_tariff_duty) : null,
-    vat: vatRate,
-    additionalDuties: uniqueMeasures.filter((m) => {
-      const t = m.type.toLowerCase();
-      return !t.includes("third country tariff") && !t.includes("value added tax") && !t.includes("vat");
-    }),
-    measures: uniqueMeasures,
-    declarable: attrs.declarable ?? true,
-  };
-}
+import { readLines, type Rates } from "@/lib/importCosts";
+import { loadCatalogue, updateCatalogueProduct, type CatalogueProduct } from "@/lib/productCatalogueStore";
+import {
+  countryIdOf, countryName, isUkBased, loadCountries, lookupCommodity, tenDigits, tidyRate, TariffLookupError,
+  type AppliedRule, type CommodityChoice, type Country, type TariffResult,
+} from "@/lib/tariff";
 
 interface Props {
   allForms: Record<string, Record<string, string>>;
-  onFieldChange?: (field: string, value: string) => void;
-  formData?: Record<string, string>;
-  extraProducts?: CatalogueProduct[];
-  originCountry?: string;
-  destCountry?: string;
+  /** The customs section. */
+  formData: Record<string, string>;
+  onFieldChange: (field: string, value: string) => void;
+  role: string;
+  /** Products kept outside the catalogue: the project's own, and the example's. */
+  extraProducts: CatalogueProduct[];
+  /** The project's own products, which are changed in the project. */
+  ownProducts: CatalogueProduct[];
+  onOwnProductsChange: (products: CatalogueProduct[]) => void;
+  exporterCountry?: string;
+  importerCountry?: string;
 }
 
-const CustomsLookup = ({ allForms, onFieldChange, formData, extraProducts, originCountry, destCountry }: Props) => {
-  const { t, tf, tp } = useDrafterI18n();
-  const [catalogue, setCatalogue] = useState<CatalogueProduct[]>([]);
-  const [manualCode, setManualCode] = useState("");
+const list = <T,>(raw?: string): T[] => {
+  try {
+    const value: unknown = JSON.parse(raw || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+/** How many codes are asked for at once. */
+const AT_ONCE = 4;
+
+const CustomsLookup = ({ allForms, formData, onFieldChange, role, extraProducts, ownProducts, onOwnProductsChange, exporterCountry, importerCountry }: Props) => {
+  const { t, tf, tp, lang } = useDrafterI18n();
+  const id = useId();
+  const [stored, setStored] = useState<CatalogueProduct[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
+  // Answers by code and origin, so one that arrives late never lands under another country.
   const [results, setResults] = useState<Record<string, TariffResult>>({});
-  const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [expandedResults, setExpandedResults] = useState<Record<string, boolean>>({});
-  const [editingHsCode, setEditingHsCode] = useState<string | null>(null); // product id being edited
-  const [editHsValue, setEditHsValue] = useState("");
-  const [catalogueVersion, setCatalogueVersion] = useState(0);
-  const [productsOpen, setProductsOpen] = useState(true);
+  const [loading, setLoading] = useState<Record<string, boolean>>({});
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [finding, setFinding] = useState("");
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [manual, setManual] = useState("");
   const [appliedOpen, setAppliedOpen] = useState(false);
-  const foldId = useId();
-
-  // The UK Trade Tariff Service only covers UK trade, so only show the checker
-  // when the importer or exporter is UK-based. Reactive to country prop changes.
-  const isUkTrade = useMemo(
-    () => isUkBased(originCountry) || isUkBased(destCountry),
-    [originCountry, destCountry]
-  );
-
-  // Country names (lowercase) involved in this trade — used to filter country-specific duties
-  const tradeCountryNames = useMemo(() => {
-    const names = new Set<string>();
-    if (originCountry) names.add(originCountry.trim().toLowerCase());
-    if (destCountry) names.add(destCountry.trim().toLowerCase());
-    return names;
-  }, [originCountry, destCountry]);
-
-  // Returns true if a measure should be shown given the current trade countries.
-  // Country-specific measures (2-letter ISO geo codes) are only relevant when
-  // that country is one of the trading parties; group/ERGA-OMNES measures always apply.
-  const isRelevantDuty = useCallback((m: TariffMeasure): boolean => {
-    // If we don't know the trading countries yet, show everything
-    if (tradeCountryNames.size === 0) return true;
-    // Group codes are numeric strings (e.g. "1011" = ERGA OMNES) — always relevant
-    if (!m.geoAreaId || !/^[A-Z]{1,3}$/.test(m.geoAreaId)) return true;
-    // Country-specific: only relevant if it matches a trading party
-    return tradeCountryNames.has(m.geoAreaDesc.toLowerCase());
-  }, [tradeCountryNames]);
 
   useEffect(() => {
-    loadCatalogue().then((data) => {
-      if (extraProducts && extraProducts.length > 0) {
-        const withoutDupes = extraProducts.filter((e) => !data.find((d) => d.id === e.id));
-        setCatalogue([...withoutDupes, ...data]);
-      } else {
-        setCatalogue(data);
-      }
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    void loadCatalogue().then(setStored);
+    loadCountries().then(setCountries).catch(() => { /* offline: standard rates only */ });
   }, []);
 
-  // Applied rules - persisted via formData if available, otherwise local state
-  const [localApplied, setLocalApplied] = useState<AppliedRule[]>([]);
-  const appliedRules: AppliedRule[] = useMemo(() => {
-    if (formData?.appliedRules) {
-      try { return JSON.parse(formData.appliedRules); } catch { return []; }
-    }
-    return localApplied;
-  }, [formData?.appliedRules, localApplied]);
+  const catalogue = useMemo(() => {
+    const extra = new Set(extraProducts.map((p) => p.id));
+    return [...extraProducts, ...stored.filter((p) => !extra.has(p.id))];
+  }, [extraProducts, stored]);
 
-  const setAppliedRules = useCallback((rules: AppliedRule[]) => {
-    if (onFieldChange) {
-      onFieldChange("appliedRules", JSON.stringify(rules));
-    } else {
-      setLocalApplied(rules);
-    }
-  }, [onFieldChange]);
+  const noCountries = !exporterCountry?.trim() && !importerCountry?.trim();
+  const isUkTrade = noCountries || isUkBased(exporterCountry) || isUkBased(importerCountry);
+  const intoUk = isUkBased(importerCountry) || (role === "buyer" && !importerCountry?.trim());
 
-  const productsWithHsCodes = useMemo(() => {
-    try {
-      const raw = allForms["product-details"]?.productLines;
-      if (!raw) return [];
-      const lines = JSON.parse(raw) as { catalogueId: string }[];
-      return lines
-        .map((l) => catalogue.find((p) => p.id === l.catalogueId))
-        .filter((p): p is CatalogueProduct => !!p && !!p.hsCode?.trim());
-    } catch { return []; }
-  }, [allForms, catalogue, catalogueVersion]);
+  // Where the goods were made decides the rate. Goods can be sold from one
+  // country and made in another, so it can be changed from what is known.
+  const origin = formData.originId ?? countryIdOf(allForms["coo"]?.countryOfOrigin || exporterCountry, countries, lang);
+  const originReady = formData.originId !== undefined || countries.length > 0 || !(allForms["coo"]?.countryOfOrigin || exporterCountry);
+  const sortedCountries = useMemo(
+    () => countries.map((c) => ({ id: c.id, name: countryName(lang, c) })).sort((a, b) => a.name.localeCompare(b.name, lang)),
+    [countries, lang],
+  );
+  const originName = sortedCountries.find((c) => c.id === origin)?.name ?? origin;
 
-  // Group products by their digits-only HS code so shared codes appear as one row
-  const groupedByHsCode = useMemo(() => {
+  // Products sharing a code are one row.
+  const productLines = allForms["product-details"]?.productLines;
+  const groups = useMemo(() => {
     const map = new Map<string, CatalogueProduct[]>();
-    for (const p of productsWithHsCodes) {
-      const key = p.hsCode.replace(/\D/g, "");
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
+    for (const line of readLines(productLines)) {
+      const product = catalogue.find((p) => p.id === line.catalogueId);
+      if (!product) continue;
+      const code = tenDigits(product.hsCode);
+      const group = map.get(code) ?? [];
+      if (!group.includes(product)) map.set(code, [...group, product]);
     }
     return map;
-  }, [productsWithHsCodes]);
+  }, [productLines, catalogue]);
+  const coded = [...groups].filter(([code]) => code);
+  const uncoded = groups.get("") ?? [];
 
-  const allHsCodes = useMemo(() => {
-    const codes = productsWithHsCodes.map((p) => p.hsCode.replace(/\D/g, ""));
-    return [...new Set(codes)];
-  }, [productsWithHsCodes]);
+  const keyOf = (code: string) => `${code}|${origin}`;
+  const asked = useRef(new Set<string>());
 
-  const handleLookup = useCallback(async (code: string) => {
-    const key = code.replace(/\D/g, "");
-    if (!key) { toast.error(t("customs.invalidCode")); return; }
-    setLoading((prev) => ({ ...prev, [key]: true }));
-    setErrors((prev) => ({ ...prev, [key]: "" }));
+  const lookup = useCallback(async (code: string) => {
+    const key = `${code}|${origin}`;
+    asked.current.add(key);
+    setLoading((p) => ({ ...p, [key]: true }));
+    setErrors((p) => ({ ...p, [key]: "" }));
     try {
-      const result = await lookupCommodity(key);
-      setResults((prev) => ({ ...prev, [key]: result }));
+      const result = await lookupCommodity(code, origin);
+      setResults((p) => ({ ...p, [key]: result }));
     } catch (err) {
-      const msg = err instanceof TariffLookupError
-        ? tf(err.key, err.vars)
-        : t("customs.lookupFailed");
-      setErrors((prev) => ({ ...prev, [key]: msg }));
+      setErrors((p) => ({ ...p, [key]: err instanceof TariffLookupError ? tf(err.key, err.vars) : t("customs.lookupFailed") }));
     } finally {
-      setLoading((prev) => ({ ...prev, [key]: false }));
+      setLoading((p) => ({ ...p, [key]: false }));
     }
-  }, [t, tf]);
+  }, [origin, t, tf]);
 
-  // Auto-lookup all product HS codes when products change
-  const lookedUpRef = useRef<Set<string>>(new Set());
+  const codes = [...coded.map(([code]) => code), ...(manual ? [manual] : [])].join(",");
   useEffect(() => {
-    const codesToLookup = allHsCodes.filter((c) => !lookedUpRef.current.has(c) && !results[c]);
-    if (codesToLookup.length === 0) return;
-    codesToLookup.forEach((c) => lookedUpRef.current.add(c));
-    (async () => {
-      for (const code of codesToLookup) {
-        await handleLookup(code);
-      }
-    })();
-  }, [allHsCodes, handleLookup, results]);
-
-  const handleApply = useCallback((result: TariffResult, productName: string) => {
-    const exists = appliedRules.some((r) => r.hsCode === result.hsCode && r.productName === productName);
-    if (exists) { toast.info(t("customs.alreadyApplied")); return; }
-    const rule: AppliedRule = {
-      hsCode: result.hsCode,
-      productName,
-      description: result.description,
-      thirdCountryDuty: result.thirdCountryDuty,
-      preferentialDuty: result.preferentialDuty,
-      vat: result.vat,
-      additionalDuties: result.additionalDuties,
-      measures: result.measures,
+    if (!isUkTrade || !originReady || !codes) return;
+    const queue = codes.split(",").filter((code) => !asked.current.has(`${code}|${origin}`));
+    const next = async (): Promise<void> => {
+      const code = queue.shift();
+      if (!code) return;
+      await lookup(code);
+      return next();
     };
-    setAppliedRules([...appliedRules, rule]);
-    const key = result.hsCode.replace(/\D/g, "");
-    setExpandedResults((prev) => ({ ...prev, [key]: false }));
-    setAppliedOpen(true);
-    toast.success(tf("customs.appliedFor", { name: productName }));
-  }, [appliedRules, setAppliedRules, t, tf]);
+    for (let i = 0; i < AT_ONCE; i++) void next();
+  }, [codes, origin, originReady, isUkTrade, lookup]);
 
-  const handleRemoveApplied = useCallback((index: number) => {
-    setAppliedRules(appliedRules.filter((_, i) => i !== index));
-  }, [appliedRules, setAppliedRules]);
+  // The lower rate is only used where it was chosen: it needs proof of origin.
+  const lowerRate = useMemo(() => new Set(list<string>(formData.lowerRate)), [formData.lowerRate]);
+  const applied = useMemo(() => list<AppliedRule>(formData.appliedRules), [formData.appliedRules]);
+  const setApplied = (rules: AppliedRule[]) => onFieldChange("appliedRules", JSON.stringify(rules));
+
+  const ruleFor = (result: TariffResult, productName: string, lower = lowerRate.has(result.hsCode)): AppliedRule => ({
+    hsCode: result.hsCode,
+    productName,
+    description: result.description,
+    thirdCountryDuty: result.thirdCountryDuty,
+    preferentialDuty: lower ? result.preferentialDuty : null,
+    vat: result.vat,
+    additionalDuties: result.additionalDuties,
+    measures: result.measures,
+  });
+  const groupName = (products: CatalogueProduct[]) => products.map((p) => p.name).join(" + ");
+  const sameRule = (a: AppliedRule, b: AppliedRule) =>
+    a.productName === b.productName && a.hsCode === b.hsCode && tidyRate(a.thirdCountryDuty) === b.thirdCountryDuty
+    && tidyRate(a.preferentialDuty || "") === (b.preferentialDuty || "") && tidyRate(a.vat) === b.vat;
+  const isApplied = (rule: AppliedRule) => applied.some((r) => sameRule(r, rule));
+
+  const currency = (allForms["transaction"]?.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase();
+  const incoterm = allForms["shipment"]?.incoterms || allForms["transaction"]?.incoterms || "";
+  const fx = useDealRate(currency, formData);
+
+  /** Applies these, in place of what was applied to the same products before. */
+  const apply = (rules: AppliedRule[]) => {
+    const names = new Set(rules.map((r) => r.productName));
+    setApplied([...applied.filter((r) => !names.has(r.productName)), ...rules]);
+    // The rate the costs were worked out at stays with the deal.
+    if (intoUk && fx.month && fx.text) {
+      onFieldChange("fxCurrency", currency);
+      onFieldChange("fxMonth", fx.month);
+      onFieldChange("fxRate", fx.text);
+    }
+  };
+
+  const chooseRate = (result: TariffResult, productName: string, lower: boolean) => {
+    const next = new Set(lowerRate);
+    if (lower) next.add(result.hsCode); else next.delete(result.hsCode);
+    onFieldChange("lowerRate", JSON.stringify([...next]));
+    if (applied.some((r) => r.productName === productName)) {
+      setApplied(applied.map((r) => (r.productName === productName ? ruleFor(result, productName, lower) : r)));
+    }
+  };
+
+  const setCode = async (products: CatalogueProduct[], choice: CommodityChoice) => {
+    const ids = new Set(products.map((p) => p.id));
+    const own = new Set(ownProducts.map((p) => p.id));
+    try {
+      for (const p of products) if (!own.has(p.id)) await updateCatalogueProduct({ ...p, hsCode: choice.code });
+    } catch {
+      toast.error(t("product.saveFailed"));
+      return;
+    }
+    if (ownProducts.some((p) => ids.has(p.id))) {
+      onOwnProductsChange(ownProducts.map((p) => (ids.has(p.id) ? { ...p, hsCode: choice.code } : p)));
+    }
+    setStored((prev) => prev.map((p) => (ids.has(p.id) ? { ...p, hsCode: choice.code } : p)));
+    setFinding("");
+    toast.success(tf("customs.codeSet", { code: choice.code, name: products.map((p) => p.name).join(", ") }));
+  };
+  // The example's products are not kept anywhere they could be changed.
+  const canSetCode = (products: CatalogueProduct[]) => products.every((p) => !p.id.startsWith("demo-"));
+
+  const rates: Record<string, Rates | undefined> = {};
+  for (const [code] of coded) {
+    const result = results[keyOf(code)];
+    if (result?.declarable) rates[code] = { thirdCountryDuty: result.thirdCountryDuty, preferentialDuty: lowerRate.has(result.hsCode) ? result.preferentialDuty : null, vat: result.vat };
+  }
+
+  const heading = (
+    <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+      <ShieldCheck className="h-5 w-5" /> {t("customs.title")}
+    </h2>
+  );
 
   if (!isUkTrade) {
     return (
       <div className="space-y-6">
-        <div>
-          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5" />
-            {t("customs.title")}
-          </h2>
-        </div>
+        {heading}
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-4 space-y-1.5">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {t("customs.ukOnlyTitle")}
+            <AlertCircle className="h-4 w-4 shrink-0" /> {t("customs.ukOnlyTitle")}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {t("customs.ukOnlyBody")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("customs.ukOnlyBody")}</p>
         </div>
       </div>
     );
   }
 
+  const applyButton = (rule: AppliedRule) => {
+    const done = isApplied(rule);
+    return (
+      <Button
+        size="sm"
+        variant={done ? "secondary" : "default"}
+        disabled={done}
+        onClick={() => { apply([rule]); setAppliedOpen(true); toast.success(tf("customs.appliedFor", { name: rule.productName })); }}
+      >
+        {done ? <><Check className="mr-1 h-3.5 w-3.5" /> {t("customs.applied")}</> : <><Plus className="mr-1 h-3.5 w-3.5" /> {t("customs.apply")}</>}
+      </Button>
+    );
+  };
+
+  const details = (result: TariffResult, productName: string) => (
+    <div className="px-4 py-3 space-y-4 text-sm">
+      <TariffDetails result={result} />
+      {result.declarable && result.preferentialDuty && result.preferentialDuty !== result.thirdCountryDuty && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs text-muted-foreground mb-1">{t("customs.rateToUse")}</legend>
+          {[false, true].map((lower) => (
+            <label key={String(lower)} className="flex items-center gap-2.5 py-1 cursor-pointer text-foreground">
+              <input
+                type="radio"
+                name={`${id}-rate-${productName}`}
+                className="h-4 w-4 accent-primary"
+                checked={lowerRate.has(result.hsCode) === lower}
+                onChange={() => chooseRate(result, productName, lower)}
+              />
+              {lower
+                ? tf("customs.lowerRate", { rate: result.preferentialDuty ?? "", country: originName })
+                : tf("customs.standardRate", { rate: result.thirdCountryDuty })}
+            </label>
+          ))}
+          <p className="text-xs text-muted-foreground">{t("customs.lowerRateProof")}</p>
+        </fieldset>
+      )}
+      {result.declarable && applyButton(ruleFor(result, productName))}
+    </div>
+  );
+
+  const manualResult = manual ? results[keyOf(manual)] : undefined;
+  const ready = coded.flatMap(([code, products]) => {
+    const result = results[keyOf(code)];
+    return result?.declarable ? [ruleFor(result, groupName(products))] : [];
+  });
+  const toApply = ready.filter((rule) => !isApplied(rule));
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" />
-          {t("customs.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {fillNodes(t("customs.intro"), {
-            link: (
-              <a href="https://www.trade-tariff.service.gov.uk/find_commodity" target="_blank" rel="noopener noreferrer" className="text-orange-700 dark:text-primary underline hover:no-underline">
-                UK Trade Tariff
-              </a>
-            ),
-          })}
-        </p>
+        {heading}
+        {!intoUk && <p className="text-sm text-muted-foreground mt-1">{t("customs.notUkImport")}</p>}
       </div>
 
-      {/* Manual lookup */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground block" htmlFor={`${foldId}-hs-input`}>{t("customs.lookupLabel")}</label>
-        <div className="flex gap-2 max-w-md">
-          <Input
-            id={`${foldId}-hs-input`}
-            placeholder={t("customs.lookupPlaceholder")}
-            className="bg-secondary/50"
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleLookup(manualCode); }}
-          />
-          <Button aria-label={t("customs.lookupButton")} title={t("customs.lookupButton")} onClick={() => handleLookup(manualCode)} disabled={!manualCode.trim() || loading[manualCode.replace(/\D/g, "")]}>
-            {loading[manualCode.replace(/\D/g, "")] ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          </Button>
-        </div>
+      <div className="max-w-md">
+        <label htmlFor={`${id}-origin`} className="text-sm font-medium text-foreground mb-1.5 block">{t("customs.origin")}</label>
+        <select
+          id={`${id}-origin`}
+          className="flex h-10 w-full rounded-md border border-input bg-secondary/50 px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          value={origin}
+          onChange={(e) => onFieldChange("originId", e.target.value)}
+        >
+          <option value="">{t("customs.originUnknown")}</option>
+          {origin && !sortedCountries.some((c) => c.id === origin) && <option value={origin}>{origin}</option>}
+          {sortedCountries.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
       </div>
 
-      {/* Manual lookup result */}
-      {(() => {
-        const key = manualCode.replace(/\D/g, "");
-        const result = results[key];
-        const error = errors[key];
-        if (!key) return null;
-        return (
-          <>
-            {error && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" /> {error}
-              </div>
-            )}
-            {result && (
-              <CollapsibleResult
-                result={result}
-                label={tf("customs.manualLabel", { code: manualCode })}
-                expanded={expandedResults[key] ?? false}
-                onToggle={() => setExpandedResults((prev) => ({ ...prev, [key]: !prev[key] }))}
-                onApply={() => handleApply(result, `Manual: ${manualCode}`)}
-                isApplied={appliedRules.some((r) => r.hsCode === result.hsCode && r.productName === `Manual: ${manualCode}`)}
-                filterMeasure={isRelevantDuty}
-              />
-            )}
-          </>
-        );
-      })()}
+      {groups.size === 0 && <p className="text-sm text-muted-foreground">{t("sidebar.needsProducts")}</p>}
 
-      {/* Products with HS codes — grouped by code */}
-      {groupedByHsCode.size > 0 && (
-        <div className="space-y-3">
-          <div>
-            <button
-              className="flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-foreground/80 transition-colors"
-              onClick={() => setProductsOpen((o) => !o)}
-              aria-expanded={productsOpen}
-              aria-controls={`${foldId}-products`}
-            >
-              {productsOpen ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
-              {tp("customs.yourProducts", groupedByHsCode.size)}
-            </button>
-          </div>
-          {productsOpen && <div id={`${foldId}-products`} className="space-y-2">
-            {[...groupedByHsCode.entries()].map(([key, products]) => {
-              const firstProduct = products[0];
-              const result = results[key];
-              const isLoading = loading[key];
-              const error = errors[key];
-              const groupName = products.map((p) => p.name).join(" + ");
-              const isApplied = appliedRules.some((r) => r.hsCode === (result?.hsCode || key) && r.productName === groupName);
-
-              // Build chips — skip zero values
-              const isZero = (v: string) => {
-                if (!v || v === "N/A") return true;
-                const num = parseFloat(v.replace(/[^0-9.]/g, ""));
-                return !isNaN(num) && num === 0;
-              };
-              const taxChips: string[] = [];
-              const additionalChips: string[] = [];
-              if (result) {
-                if (result.vat && !isZero(result.vat)) taxChips.push(tf("customs.chipVat", { rate: result.vat }));
-                if (result.thirdCountryDuty && !isZero(result.thirdCountryDuty)) taxChips.push(tf("customs.chipDuty", { rate: result.thirdCountryDuty }));
-                if (result.preferentialDuty && !isZero(result.preferentialDuty)) taxChips.push(tf("customs.chipPref", { rate: result.preferentialDuty }));
-                result.additionalDuties.filter(isRelevantDuty).forEach((m) => {
-                  if (m.duty && !isZero(m.duty)) additionalChips.push(m.duty);
-                });
-              }
-
-              return (
-                <div key={key} className="rounded-md border border-border overflow-hidden">
-                  <button
-                    className="w-full flex items-center justify-between px-4 py-2.5 bg-secondary/20 hover:bg-secondary/30 transition-colors text-left"
-                    aria-expanded={result ? !!expandedResults[key] : undefined}
-                    aria-controls={result ? `${foldId}-hs-${key}` : undefined}
-                    onClick={() => {
-                      if (result) {
-                        setExpandedResults((prev) => ({ ...prev, [key]: !prev[key] }));
-                      } else if (!isLoading) {
-                        handleLookup(firstProduct.hsCode);
-                      }
-                    }}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-foreground">
-                          {products.length > 1
-                            ? products.map((p) => p.name).join(", ")
-                            : firstProduct.name}
-                        </p>
-                        {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                      </div>
-                      <div className="flex flex-col gap-1 mt-0.5">
-                        <span className="text-xs text-muted-foreground">
-                          HS: {firstProduct.hsCode}
-                          {products.length === 1 && firstProduct.code && ` · SKU: ${firstProduct.code}`}
-                          {products.length > 1 && ` · ${tf("customs.productCount", { count: products.length })}`}
-                        </span>
-                        {(taxChips.length > 0 || additionalChips.length > 0) && (
-                          <div className="flex items-center gap-1 flex-wrap">
-                            {taxChips.map((chip, i) => (
-                              <span key={i} className="inline-flex items-center text-[10px] font-medium bg-primary/10 text-orange-700 dark:text-primary rounded px-1.5 py-0.5">
-                                {chip}
-                              </span>
-                            ))}
-                            {additionalChips.map((duty, i) => (
-                              <span key={`add-${i}`} className="inline-flex items-center text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded px-1.5 py-0.5">
-                                {tf("customs.chipAdditional", { rate: duty })}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {result && (
-                        <div className="ml-1">
-                          {expandedResults[key] ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
-                        </div>
-                      )}
-                    </div>
-                  </button>
-
-                  {error && (
-                    <div className="px-4 py-2 bg-destructive/10 text-destructive text-xs flex items-center gap-1.5">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {error}
-                    </div>
-                  )}
-
-                  {result && expandedResults[key] && (
-                    <div id={`${foldId}-hs-${key}`}>
-                      <TariffResultCard result={result} filterMeasure={isRelevantDuty} />
-                      <div className="px-4 pb-3">
-                        <Button
-                          size="sm"
-                          variant={isApplied ? "secondary" : "default"}
-                          onClick={() => handleApply(result, groupName)}
-                          disabled={isApplied}
-                        >
-                          {isApplied ? (
-                            <><Check className="mr-1 h-3.5 w-3.5" /> {t("customs.applied")}</>
-                          ) : (
-                            <><Plus className="mr-1 h-3.5 w-3.5" /> {t("customs.apply")}</>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {(() => {
-              const entries = [...groupedByHsCode.entries()];
-              const allResultsReady = entries.every(([key]) => results[key]);
-              const allAlreadyApplied = entries.every(([key, products]) => {
-                const r = results[key];
-                const groupName = products.map((p) => p.name).join(" + ");
-                return r && appliedRules.some((rule) => rule.hsCode === r.hsCode && rule.productName === groupName);
-              });
-              return (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full mt-1"
-                  disabled={!allResultsReady || allAlreadyApplied}
-                  onClick={() => {
-                    const newRules: AppliedRule[] = [];
-                    entries.forEach(([key, products]) => {
-                      const result = results[key];
-                      if (!result) return;
-                      const groupName = products.map((p) => p.name).join(" + ");
-                      const alreadyApplied = appliedRules.some((r) => r.hsCode === result.hsCode && r.productName === groupName);
-                      if (alreadyApplied) return;
-                      newRules.push({
-                        hsCode: result.hsCode,
-                        productName: groupName,
-                        description: result.description,
-                        thirdCountryDuty: result.thirdCountryDuty,
-                        preferentialDuty: result.preferentialDuty,
-                        vat: result.vat,
-                        additionalDuties: result.additionalDuties,
-                        measures: result.measures,
-                      });
-                    });
-                    if (newRules.length === 0) {
-                      toast.info(t("customs.allAlreadyApplied"));
-                    } else {
-                      setAppliedRules([...appliedRules, ...newRules]);
-                      setExpandedResults({});
-                      setProductsOpen(false);
-                      setAppliedOpen(true);
-                      toast.success(tp("customs.appliedForCount", newRules.length));
-                    }
-                  }}
+      {groups.size > 0 && (
+        <div className="space-y-2">
+          {coded.map(([code, products]) => {
+            const key = keyOf(code);
+            const result = results[key];
+            const error = errors[key];
+            const name = groupName(products);
+            const expanded = !!open[code];
+            const wrongCode = !!error || result?.declarable === false;
+            return (
+              <div key={code} className="rounded-md border border-border overflow-hidden">
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-secondary/20 hover:bg-secondary/30 transition-colors text-left"
+                  aria-expanded={result ? expanded : undefined}
+                  aria-controls={result ? `${id}-${code}` : undefined}
+                  onClick={() => { if (result) setOpen((p) => ({ ...p, [code]: !p[code] })); else if (!loading[key]) void lookup(code); }}
                 >
-                  <Plus className="mr-1.5 h-3 w-3" />
-                  {allAlreadyApplied ? t("customs.allApplied") : t("customs.applyAll")}
-                </Button>
-              );
-            })()}
-          </div>}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      {products.map((p) => p.name).join(", ")}
+                      {loading[key] && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">HS: {products[0].hsCode}</span>
+                    {result?.declarable && (
+                      <span className="flex items-center gap-1 flex-wrap mt-1">
+                        <Rate>{tf("customs.chipDuty", { rate: result.thirdCountryDuty })}</Rate>
+                        {result.preferentialDuty && result.preferentialDuty !== result.thirdCountryDuty && <Rate>{tf("customs.chipPref", { rate: result.preferentialDuty })}</Rate>}
+                        <Rate>{tf("customs.chipVat", { rate: result.vat })}</Rate>
+                        {result.additionalDuties.map((m, i) => <Rate key={i} warn>{tf("customs.chipAdditional", { rate: m.duty })}</Rate>)}
+                      </span>
+                    )}
+                  </span>
+                  {result && (expanded ? <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />)}
+                </button>
+                {wrongCode && (
+                  <div className="px-4 py-3 space-y-3 border-t border-border">
+                    <p className="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> {error || t("customs.notDeclarable")}
+                    </p>
+                    {canSetCode(products) && (finding === code
+                      ? <CommodityFinder initial={code.slice(0, 4)} onPick={(c) => void setCode(products, c)} />
+                      : <Button size="sm" onClick={() => setFinding(code)}><Search className="mr-1.5 h-3.5 w-3.5" /> {t("customs.chooseCode")}</Button>)}
+                  </div>
+                )}
+                {result && expanded && <div id={`${id}-${code}`} className="border-t border-border">{details(result, name)}</div>}
+              </div>
+            );
+          })}
+
+          {uncoded.map((p) => (
+            <div key={p.id} className="rounded-md border border-border px-4 py-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-foreground">{p.name}</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-400">{t("customs.noCode")}</p>
+                </div>
+                {canSetCode([p]) && finding !== p.id && (
+                  <Button size="sm" variant="outline" onClick={() => setFinding(p.id)}><Search className="mr-1.5 h-3.5 w-3.5" /> {t("customs.chooseCode")}</Button>
+                )}
+              </div>
+              {finding === p.id && <CommodityFinder initial={p.name} onPick={(c) => void setCode([p], c)} />}
+            </div>
+          ))}
+
+          {coded.length > 0 && (
+            <Button
+              className="w-full"
+              variant={toApply.length ? "default" : "secondary"}
+              disabled={!toApply.length}
+              onClick={() => { apply(toApply); toast.success(tp("customs.appliedForCount", toApply.length)); }}
+            >
+              {toApply.length || ready.length < groups.size
+                ? <><Plus className="mr-1.5 h-4 w-4" /> {t("customs.applyAll")}</>
+                : <><Check className="mr-1.5 h-4 w-4" /> {t("customs.allApplied")}</>}
+            </Button>
+          )}
         </div>
       )}
 
-      {productsWithHsCodes.length === 0 && (
-        <div className="rounded-md border border-border bg-secondary/10 px-4 py-3">
-          <p className="text-sm text-muted-foreground">
-            {t("customs.noProducts")}
-          </p>
-        </div>
-      )}
-
-      {/* Applied Rules Summary */}
-      {appliedRules.length > 0 && (
+      {applied.length > 0 && (
         <div className="space-y-3 border-t border-border pt-5">
           <button
-            className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-foreground/80 transition-colors w-full text-left"
+            type="button"
+            className="flex items-center gap-2 py-1 text-sm font-semibold text-foreground hover:text-foreground/80 transition-colors w-full text-left"
             onClick={() => setAppliedOpen((o) => !o)}
             aria-expanded={appliedOpen}
-            aria-controls={`${foldId}-applied`}
+            aria-controls={`${id}-applied`}
           >
-            <Check className="h-4 w-4 text-primary" />
-            {tf("tariff.appliedCount", { count: appliedRules.length })}
-            {appliedOpen ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground ml-auto" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-auto" />}
+            <Check className="h-4 w-4 text-primary" /> {tf("tariff.appliedCount", { count: applied.length })}
+            {appliedOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground ml-auto" /> : <ChevronDown className="h-4 w-4 text-muted-foreground ml-auto" />}
           </button>
-          {appliedOpen && <div id={`${foldId}-applied`} className="space-y-2">
-            {appliedRules.map((rule, i) => (
-              <div key={i} className="rounded-md border border-primary/20 bg-primary/5 px-4 py-3">
-                <div className="flex items-start justify-between gap-2">
+          {appliedOpen && (
+            <div id={`${id}-applied`} className="space-y-2">
+              {applied.map((rule, i) => (
+                <div key={i} className="rounded-md border border-primary/20 bg-primary/5 px-4 py-3 flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground">{rule.productName}</p>
                     <p className="text-xs text-muted-foreground">{rule.description} · HS: {rule.hsCode}</p>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5 text-xs">
-                      <span><span className="text-muted-foreground">{t("tariff.duty")}:</span> <span className="font-medium text-foreground">{rule.thirdCountryDuty}</span></span>
-                      {rule.preferentialDuty && (
-                        <span><span className="text-muted-foreground">{t("tariff.pref")}:</span> <span className="font-medium text-foreground">{rule.preferentialDuty}</span></span>
-                      )}
-                      <span><span className="text-muted-foreground">{t("overview.vat")}:</span> <span className="font-medium text-foreground">{rule.vat}</span></span>
-                      {rule.additionalDuties.filter((m) => isRelevantDuty(m) && m.duty && !/^0(\.0+)?%?$/.test(m.duty.trim())).map((m, i) => (
-                        <span key={i} className="inline-flex items-center text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded px-1.5 py-0.5">
-                          {tf("customs.chipAdditional", { rate: m.duty })}
-                        </span>
-                      ))}
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-foreground">
+                      <span><span className="text-muted-foreground">{t("tariff.duty")}:</span> {rule.thirdCountryDuty}</span>
+                      {rule.preferentialDuty && <span><span className="text-muted-foreground">{t("tariff.pref")}:</span> {rule.preferentialDuty}</span>}
+                      <span><span className="text-muted-foreground">{t("overview.vat")}:</span> {rule.vat}</span>
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t("customs.removeRule")} title={t("customs.removeRule")} onClick={() => handleRemoveApplied(i)}>
-                    <X className="h-3.5 w-3.5 text-muted-foreground" />
+                  <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={t("customs.removeRule")} title={t("customs.removeRule")} onClick={() => setApplied(applied.filter((_, n) => n !== i))}>
+                    <X className="h-4 w-4 text-muted-foreground" />
                   </Button>
                 </div>
-              </div>
-            ))}
-          </div>}
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      <p className="text-[10px] text-muted-foreground">
+      {intoUk && coded.length > 0 && (
+        <LandedCost
+          products={allForms["product-details"] ?? {}}
+          catalogue={catalogue}
+          rates={rates}
+          currency={currency}
+          incoterm={incoterm}
+          fx={fx}
+          values={formData}
+          onChange={onFieldChange}
+        />
+      )}
+
+      <div className="space-y-3 border-t border-border pt-5">
+        <button
+          type="button"
+          className="flex items-center gap-2 py-1 text-sm font-semibold text-foreground hover:text-foreground/80 transition-colors w-full text-left"
+          onClick={() => setFinderOpen((o) => !o)}
+          aria-expanded={finderOpen}
+          aria-controls={`${id}-finder`}
+        >
+          <Search className="h-4 w-4 text-primary" /> {t("customs.lookupLabel")}
+          {finderOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground ml-auto" /> : <ChevronDown className="h-4 w-4 text-muted-foreground ml-auto" />}
+        </button>
+        {finderOpen && (
+          <div id={`${id}-finder`} className="space-y-3">
+            <CommodityFinder onPick={(c) => setManual(c.code)} />
+            {manual && loading[keyOf(manual)] && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            {manual && errors[keyOf(manual)] && <p className="text-sm text-destructive">{errors[keyOf(manual)]}</p>}
+            {manualResult && <div className="rounded-md border border-border">{details(manualResult, `Manual: ${manual}`)}</div>}
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground">
         {fillNodes(t("customs.dataFrom"), {
           link: <a href="https://www.trade-tariff.service.gov.uk" target="_blank" rel="noopener noreferrer" className="underline">UK Trade Tariff Service</a>,
         })}
@@ -649,69 +447,53 @@ const CustomsLookup = ({ allForms, onFieldChange, formData, extraProducts, origi
   );
 };
 
-const CollapsibleResult = ({ result, label, expanded, onToggle, onApply, isApplied, filterMeasure }: {
-  result: TariffResult; label: string; expanded: boolean; onToggle: () => void; onApply: () => void; isApplied: boolean;
-  filterMeasure?: (m: TariffMeasure) => boolean;
-}) => {
-  const panelId = useId();
-  const { t } = useDrafterI18n();
-  return (
-  <div className="rounded-md border border-border overflow-hidden">
-    <button className="w-full flex items-center justify-between px-4 py-2.5 bg-secondary/20 hover:bg-secondary/30 transition-colors" onClick={onToggle} aria-expanded={expanded} aria-controls={panelId}>
-      <p className="text-sm font-medium text-foreground">{label}</p>
-      {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-    </button>
-    {expanded && (
-      <div id={panelId}>
-        <TariffResultCard result={result} filterMeasure={filterMeasure} />
-        <div className="px-4 pb-3">
-          <Button size="sm" variant={isApplied ? "secondary" : "default"} onClick={onApply} disabled={isApplied}>
-            {isApplied ? <><Check className="mr-1 h-3.5 w-3.5" /> {t("customs.applied")}</> : <><Plus className="mr-1 h-3.5 w-3.5" /> {t("customs.apply")}</>}
-          </Button>
-        </div>
-      </div>
-    )}
-  </div>
-  );
-};
+const Rate = ({ children, warn }: { children: React.ReactNode; warn?: boolean }) => (
+  <span className={`inline-flex items-center text-xs font-medium rounded px-1.5 py-0.5 ${warn ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-primary/10 text-orange-700 dark:text-primary"}`}>
+    {children}
+  </span>
+);
 
-const TariffResultCard = ({ result, filterMeasure }: { result: TariffResult; filterMeasure?: (m: TariffMeasure) => boolean }) => {
-  const visibleMeasures = filterMeasure ? result.measures.filter(filterMeasure) : result.measures;
-  const { t } = useDrafterI18n();
+const TariffDetails = ({ result }: { result: TariffResult }) => {
+  const { t, tf } = useDrafterI18n();
+  const { measures } = result;
   return (
-  <div className="px-4 py-3 space-y-3 text-sm">
-    <div>
-      <p className="text-xs text-muted-foreground">{t("customs.commodity")}</p>
-      <p className="text-foreground font-medium">{result.description}</p>
-      {!result.declarable && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium mt-0.5">⚠ {t("customs.notDeclarable")}</p>}
-    </div>
-    {visibleMeasures.length > 0 && (
+    <>
       <div>
-        <p className="text-xs text-muted-foreground mb-1.5">{t("customs.importMeasures")}</p>
-        <div className="rounded-md border border-border overflow-hidden">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border bg-secondary/20">
-                <th className="text-left px-3 py-1.5 font-medium text-muted-foreground">{t("customs.measure")}</th>
-                <th className="text-right px-3 py-1.5 font-medium text-muted-foreground">{t("tariff.duty")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleMeasures.slice(0, 10).map((m, i) => (
-                <tr key={i} className="border-b border-border last:border-0">
-                  <td className="px-3 py-1.5 text-foreground">{m.type}</td>
-                  <td className="px-3 py-1.5 text-right text-foreground">{m.duty}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <p className="text-xs text-muted-foreground">{t("customs.commodity")}</p>
+        <p className="text-foreground font-medium">{result.description}</p>
+        {!result.declarable && <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-0.5">{t("customs.notDeclarable")}</p>}
       </div>
-    )}
-    <a href={`https://www.trade-tariff.service.gov.uk/commodities/${result.hsCode}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-orange-700 dark:text-primary hover:underline">
-      {t("customs.viewOnGovUk")} <ExternalLink className="h-3 w-3" />
-    </a>
-  </div>
+      {measures.length > 0 && (
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border text-muted-foreground">
+              <th className="text-left py-1.5 pr-3 font-medium">{t("customs.measure")}</th>
+              <th className="text-right py-1.5 font-medium">{t("tariff.duty")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {measures.map((m, i) => (
+              <tr key={i} className="border-b border-border last:border-0 text-foreground">
+                <td className="py-1.5 pr-3">{m.type}{m.geoAreaDesc && m.geoAreaDesc !== "ERGA OMNES" && <span className="text-muted-foreground"> · {m.geoAreaDesc}</span>}</td>
+                <td className="py-1.5 text-right">{m.duty}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {result.otherVat.length > 0 && <p className="text-xs text-muted-foreground">{tf("customs.otherVat", { rates: result.otherVat.join(", ") })}</p>}
+      {result.controls.length > 0 && (
+        <div>
+          <p className="text-xs text-muted-foreground mb-1">{t("customs.controls")}</p>
+          <ul className="list-disc pl-5 text-xs text-foreground space-y-0.5">
+            {result.controls.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+        </div>
+      )}
+      <a href={`https://www.trade-tariff.service.gov.uk/commodities/${result.hsCode}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-orange-700 dark:text-primary hover:underline">
+        {t("customs.viewOnGovUk")} <ExternalLink className="h-3 w-3" />
+      </a>
+    </>
   );
 };
 

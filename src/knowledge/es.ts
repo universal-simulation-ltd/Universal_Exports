@@ -78,7 +78,7 @@ Un arancel es un impuesto que grava la mercancía cuando se importa. El tipo dep
 
 ## Cómo los consulta la aplicación
 
-Cuando introduces un código de mercancía para un producto, el comprobador de aranceles consulta al UK Trade Tariff Service, la base de datos arancelaria pública del Gobierno del Reino Unido, los tipos de derechos, el IVA y otras medidas de ese código. Tu navegador se comunica directamente con el servicio y envía solo el código, no el resto de tu proyecto. Como los datos corresponden al arancel del Reino Unido, el comprobador solo tiene sentido cuando una de las partes comerciales está en el Reino Unido.
+Cuando introduces un código de mercancía para un producto, el comprobador de aranceles consulta al UK Trade Tariff Service, la base de datos arancelaria pública del Gobierno del Reino Unido, los tipos de derechos, el IVA y otras medidas de ese código. Tu navegador se comunica directamente con el servicio y envía solo el código y el país de origen de la mercancía, no el resto de tu proyecto. Como los datos corresponden al arancel del Reino Unido, el comprobador solo tiene sentido cuando una de las partes comerciales está en el Reino Unido.
 
 Toma el resultado como un punto de partida útil, no como una resolución. Si tienes dudas sobre una clasificación, compruébala con el servicio oficial o con un asesor aduanero antes de enviar.
 
@@ -201,7 +201,7 @@ Las pruebas de la firma y la copia firmada se conservan 7 años después de la f
 
 ## Servicios con los que se comunica la aplicación
 
-- **UK Trade Tariff Service** — cuando consultas un código de mercancía, el código se envía allí.
+- **UK Trade Tariff Service**: cuando consultas un código de mercancía, el código y el país de origen se envían allí. Cuando buscas un código, también se envían las palabras que escribes.
 - **Consulta en Companies House** — cuando buscas tu número de empresa en tus datos, se comprueba a través del servidor de UNI·SIM.
 - **Correo electrónico** — si pides a la aplicación que envíe una solicitud de firma, la dirección del destinatario, su nombre y el enlace de firma se transmiten al proveedor de correo de UNI·SIM para entregarla.
 

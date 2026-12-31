@@ -18,13 +18,18 @@ import CustomsLookup from "@/components/CustomsLookup";
 import ExportAgreementWorkflow from "@/components/ExportAgreementWorkflow";
 import CompanyNumberLookup from "@/components/CompanyNumberLookup";
 import { agreementCompanyNumberStatus, normalizeCompanyNumber } from "@/lib/companiesHouse";
+import { LockedLandedCost } from "@/components/LandedCost";
+import { isReceivedDoc, tradeParties } from "@/lib/docRoles";
+import { agreementTariffs } from "@/lib/agreementTariffs";
+import { isUkBased, type AppliedRule } from "@/lib/tariff";
+import { sidebarItemLabel } from "@/lib/sidebarLabels";
 import LockedSectionView from "@/components/LockedSectionView";
 import ueIcon from "@/assets/universal-exports-icon.svg";
 import ScrollFadeWrapper from "@/components/ScrollFadeWrapper";
 import { toBusinessDoc } from "@/lib/businessPdf";
 import { ProjectData, saveProject, createProjectId, deleteProject } from "@/lib/projectStore";
 import { CompanyDetails, loadYourDetails, saveYourDetails, loadContacts, saveContact, deleteContact, emptyDetails } from "@/lib/contactStore";
-import { loadCatalogue, catalogueDisplayTitle } from "@/lib/productCatalogueStore";
+import { loadCatalogue, catalogueDisplayTitle, type CatalogueProduct } from "@/lib/productCatalogueStore";
 import { DEMO_CATALOGUE, DEMO_OTHER_PARTY, DEMO_PROJECT } from "@/lib/demoProject";
 import { BankAccount, emptyBankAccount, loadBanks, saveBanks, setBankCloudSync, removeCloudBanks } from "@/lib/bankStore";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -48,6 +53,9 @@ interface MainContentProps {
   allForms: Record<string, Record<string, string>>;
   onFieldChange: (field: string, value: string) => void;
   onSave: () => void;
+  /** Saves a section with what its form showed ready filled in. */
+  onSaveSection: (sectionId: string, filled?: Record<string, string>) => void;
+  onOwnProductsChange: (products: CatalogueProduct[]) => void;
   savedProjects: ProjectData[];
   onLoadProject: (project: ProjectData) => void;
   /** The whole editable project, for the "Save to desktop" backup in the agreement dialog. */
@@ -63,7 +71,7 @@ interface MainContentProps {
   onAccept?: () => void;
   onConfirmNewProject?: () => void;
   lockedSections?: Set<string>;
-  onLockSection?: (sectionId: string) => void;
+  onLockSection?: (sectionId: string, filled?: Record<string, string>) => void;
   onUnlockSection?: (sectionId: string) => void;
   editingSections?: Set<string>;
   onCancelEdit?: (sectionId: string) => void;
@@ -472,7 +480,8 @@ const MainContent = ({
   formData,
   allForms,
   onFieldChange,
-  onSave,
+  onSaveSection,
+  onOwnProductsChange,
   savedProjects,
   onLoadProject,
   onProjectDeleted,
@@ -508,7 +517,7 @@ const MainContent = ({
           <Button variant="outline" onClick={() => onCancelEdit?.(sectionId)}>
             <Undo2 className="mr-1.5 h-3.5 w-3.5" /> {t("main.makeNoChanges")}
           </Button>
-          <Button onClick={() => onLockSection?.(sectionId)}>
+          <Button onClick={() => onLockSection?.(sectionId, shownFor(sectionId))}>
             <Key><CheckCircle2 /></Key> {t("lock.acceptLock")}
           </Button>
         </div>
@@ -516,8 +525,8 @@ const MainContent = ({
     }
     return (
       <div className="flex gap-2 mt-2">
-        <Button onClick={onSave}>{saveLabel}</Button>
-        <Button variant="outline" onClick={() => onLockSection?.(sectionId)}>
+        <Button onClick={() => onSaveSection(sectionId, shownFor(sectionId))}>{saveLabel}</Button>
+        <Button variant="outline" onClick={() => onLockSection?.(sectionId, shownFor(sectionId))}>
           <CheckCircle2 className="mr-1.5 h-4 w-4" /> {t("lock.acceptLock")}
         </Button>
       </div>
@@ -607,6 +616,7 @@ const MainContent = ({
   const foldId = useId();
 
   // Product catalogue (for totals)
+  const customsLocked = lockedSections.has("customs");
   const [storedCatalogue, setCatalogue] = useState<import("@/lib/productCatalogueStore").CatalogueProduct[]>([]);
 
   useEffect(() => {
@@ -620,7 +630,9 @@ const MainContent = ({
         return [...demo, ...stored.filter((p) => !p.id.startsWith("demo-"))];
       })
     );
-  }, []);
+    // Again on each section, and once customs is locked: products are added
+    // and changed on the others, and given their codes there.
+  }, [selectedDoc, customsLocked]);
 
   // Your details (for setup)
   const [yourDetails, setYourDetails] = useState<CompanyDetails>(emptyDetails());
@@ -693,6 +705,46 @@ const MainContent = ({
   const preCounterparty = otherParty.registeredName || (role === "seller" ? txn.drawee : role === "buyer" ? txn.drawer : (txn.drawee || txn.drawer || ""));
   const preAmount = productTotals.totalIncTax > 0 ? productTotals.totalIncTax.toFixed(2) : txn.billAmount || "";
   const preCurrency = txn.currency || "";
+  // The seller ships and the buyer receives, whichever of them you are.
+  const trade = tradeParties(role, { name: preFrom, country: yourDetails.country }, { name: preCounterparty, country: otherParty.country });
+  const preTransport = [ship.transportMode, ship.vesselFlight].filter(Boolean).join(", ");
+
+  // What a section's form shows ready filled in, to be kept when it is saved.
+  const shownFor = (sectionId: string): Record<string, string> => {
+    switch (sectionId) {
+      case "transaction":
+        return {
+          currency: "GBP",
+          placeOfIssue: [yourDetails.address, yourDetails.country].filter(Boolean).join(", "),
+          ...(role && { drawer: trade.exporter.name, drawee: trade.importer.name, payee: trade.exporter.name }),
+        };
+      case "shipment":
+        return { incoterms: txn.incoterms || "" };
+      case "certificate-of-origin":
+        return {
+          exporter: trade.exporter.name, consignee: trade.importer.name, countryOfOrigin: cooData.countryOfOrigin || "",
+          transport: preTransport, goodsDescription: ship.goodsDescription || "", declaration: DEFAULT_COO_DECLARATION,
+        };
+      case "bill-of-lading":
+        return {
+          shipper: trade.exporter.name, consignee: trade.importer.name, vessel: ship.vesselFlight || "",
+          portOfLoading: ship.portLoading || "", portOfDischarge: ship.portDischarge || "", goodsDescription: ship.goodsDescription || "",
+        };
+      case "letter-of-credit":
+        return { lcCurrency: txn.currency || "GBP", lcApplicant: txn.drawee || "", lcBeneficiary: txn.drawer || "" };
+      case "picking-list":
+        return {};
+    }
+    if (!documentTypes.includes(sectionId)) return {};
+    const shown = { counterparty: preCounterparty, docCurrency: preCurrency || "GBP" };
+    return isReceivedDoc(role, sectionId) ? shown : { ...shown, issuedBy: preFrom, date: preDate, amount: preAmount };
+  };
+
+  // The first part of the deal with nothing in it yet, in the order they open up.
+  const nextSection = [
+    "transaction", "product-details", ...(isUkBased(yourDetails.country) || isUkBased(otherParty.country) ? ["customs"] : []),
+    role === "buyer" ? "purchase-order" : "invoice", "shipment", "eboxy",
+  ].find((id) => !lockedSections.has(id) && !currentProject.savedSections.includes(id) && !Object.values(allForms[id] ?? {}).some((v) => v?.trim()));
 
   // Branding stamped onto every downloadable document PDF (issuer logo + details,
   // counterparty, project name). Passed to each LockedSectionView's Download PDF.
@@ -1769,7 +1821,12 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
       ) : !selectedDoc && accepted ? (
         <div className="flex-1 flex flex-col items-center justify-center p-10">
           <ChevronLeft className="h-10 w-10 text-primary mb-3" />
-          <p className="text-lg font-medium text-foreground">{t("main.selectSection")}</p>
+          <p className="text-lg font-medium text-foreground text-center">{t("main.selectSection")}</p>
+          {nextSection && (
+            <Button className="mt-5" onClick={() => onNavigate?.(nextSection)}>
+              {tf("main.next", { section: sidebarItemLabel(nextSection, t) ?? "" })} <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Button>
+          )}
           <button
             onClick={() => onNavigate?.("ai-import")}
             className="mt-6 flex items-center gap-3 rounded-md border border-border px-4 py-3 hover:bg-secondary/50 transition-colors text-left"
@@ -2474,41 +2531,13 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             } catch { /* ignore */ }
             return map;
           })();
-          const parsePct = (s?: string | null) => {
-            const m = String(s ?? "").match(/[\d.]+/);
-            return m ? parseFloat(m[0]) : 0;
-          };
-
           // Tariffs — the applied customs rules, surfaced as an optional section
           // on the agreement PDF with duty + VAT each on their own line and a
           // computed cost where the product's goods value is known. Empty => hidden.
           const providedTariffs: import("@/lib/exportAgreementPdf").AgreementTariff[] = (() => {
             try {
               const rules = JSON.parse(allForms["customs"]?.appliedRules || "[]");
-              return (Array.isArray(rules) ? rules : [])
-                .map((r: { productName?: string; hsCode?: string; thirdCountryDuty?: string; preferentialDuty?: string | null; vat?: string }) => {
-                  // Products sharing one HS code are applied as one rule named "A + B",
-                  // so its goods value is the sum of theirs.
-                  const name = r.productName || "";
-                  const goods = goodsValueByName[name]
-                    ?? name.split(" + ").reduce((sum, part) => sum + (goodsValueByName[part] ?? 0), 0);
-                  const dutyRate = parsePct(r.preferentialDuty || r.thirdCountryDuty);
-                  const vatRate = parsePct(r.vat);
-                  const dutyCostNum = goods * (dutyRate / 100);
-                  const vatCostNum = (goods + dutyCostNum) * (vatRate / 100);
-                  return {
-                    product: r.productName || "",
-                    hsCode: r.hsCode || "",
-                    duty: r.preferentialDuty
-                      ? `${r.thirdCountryDuty || ""} (pref ${r.preferentialDuty})`.trim()
-                      : (r.thirdCountryDuty || ""),
-                    vat: r.vat || "",
-                    dutyCost: goods > 0 ? dutyCostNum.toFixed(2) : undefined,
-                    vatCost: goods > 0 ? vatCostNum.toFixed(2) : undefined,
-                    currency: agreementCurrency || undefined,
-                  };
-                })
-                .filter((t) => t.product || t.hsCode);
+              return agreementTariffs(Array.isArray(rules) ? rules : [], goodsValueByName, agreementCurrency);
             } catch {
               return [];
             }
@@ -2706,6 +2735,17 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               );
             })()}
 
+            {isUkBased(trade.importer.country) && field("appliedRules") && (
+              <LockedLandedCost
+                products={allForms["product-details"] ?? {}}
+                catalogue={catalogue}
+                rules={(() => { try { return JSON.parse(field("appliedRules")) as AppliedRule[]; } catch { return []; } })()}
+                currency={(txn.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase()}
+                incoterm={ship.incoterms || txn.incoterms || ""}
+                values={formData}
+              />
+            )}
+
             {/* Compliance Checklist Summary */}
             {(() => {
               const relevantItems = role !== "buyer" ? EXPORT_CHECKS : IMPORT_CHECKS;
@@ -2748,7 +2788,17 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           </div>
         ) : (
         <div className="space-y-5">
-          <CustomsLookup allForms={allForms} formData={formData} onFieldChange={onFieldChange} extraProducts={demoParties ? DEMO_CATALOGUE : undefined} originCountry={yourDetails.country} destCountry={otherParty.country} />
+          <CustomsLookup
+            allForms={allForms}
+            formData={formData}
+            onFieldChange={onFieldChange}
+            role={role}
+            extraProducts={productFormExtras}
+            ownProducts={brought}
+            onOwnProductsChange={onOwnProductsChange}
+            exporterCountry={trade.exporter.country}
+            importerCountry={trade.importer.country}
+          />
 
           {/* Customs Checklists */}
           <div className="space-y-3 border-t border-border pt-5">
@@ -2971,7 +3021,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           </div>
         ) : (
         <div className="space-y-5">
-          <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} onSave={onSave} extraCatalogue={productFormExtras} />
+          <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} extraCatalogue={productFormExtras} />
           {renderSectionButtons("product-details", t("save.products"))}
         </div>
         )
@@ -3279,8 +3329,8 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
            <LockedSectionView
              title="cert.title"
              fields={[
-               ["cert.exporter", field("exporter") || preFrom],
-               ["cert.consignee", field("consignee") || preCounterparty],
+               ["cert.exporter", field("exporter") || trade.exporter.name],
+               ["cert.consignee", field("consignee") || trade.importer.name],
                ["coo.country", field("countryOfOrigin") || cooData.countryOfOrigin || ""],
                ["cert.number", field("referenceNo")],
                ["doc.date", field("date")],
@@ -3305,11 +3355,11 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              <div className="grid grid-cols-2 gap-4 max-w-lg">
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.exporter")}</label>
-                 <Input placeholder={t("cert.exporterPlaceholder")} className="bg-secondary/50" value={docField("exporter", preFrom)} onChange={set("exporter")} />
+                 <Input placeholder={t("cert.exporterPlaceholder")} className="bg-secondary/50" value={docField("exporter", trade.exporter.name)} onChange={set("exporter")} />
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.consignee")}</label>
-                 <Input placeholder={t("cert.consigneePlaceholder")} className="bg-secondary/50" value={docField("consignee", preCounterparty)} onChange={set("consignee")} />
+                 <Input placeholder={t("cert.consigneePlaceholder")} className="bg-secondary/50" value={docField("consignee", trade.importer.name)} onChange={set("consignee")} />
                </div>
                <div>
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("coo.country")}</label>
@@ -3329,7 +3379,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.transportOptional")}</label>
-                 <Input placeholder={t("cert.transportPlaceholder")} className="bg-secondary/50" value={docField("transport", [ship.transportMode, ship.vesselFlight].filter(Boolean).join(", "))} onChange={set("transport")} />
+                 <Input placeholder={t("cert.transportPlaceholder")} className="bg-secondary/50" value={docField("transport", preTransport)} onChange={set("transport")} />
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.goods")}</label>
@@ -3366,8 +3416,8 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
            <LockedSectionView
              title="bol.title"
              fields={[
-               ["bol.shipper", field("shipper") || preFrom],
-               ["cert.consignee", field("consignee") || preCounterparty],
+               ["bol.shipper", field("shipper") || trade.exporter.name],
+               ["cert.consignee", field("consignee") || trade.importer.name],
                ["bol.notify", field("notifyParty")],
                ["bol.vessel", field("vessel") || ship.vesselFlight || ""],
                ["bol.voyage", field("voyageNo")],
@@ -3401,11 +3451,11 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              <div className="grid grid-cols-2 gap-4 max-w-lg">
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("bol.shipper")}</label>
-                 <Input placeholder={t("bol.shipperPlaceholder")} className="bg-secondary/50" value={docField("shipper", preFrom)} onChange={set("shipper")} />
+                 <Input placeholder={t("bol.shipperPlaceholder")} className="bg-secondary/50" value={docField("shipper", trade.exporter.name)} onChange={set("shipper")} />
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("cert.consignee")}</label>
-                 <Input placeholder={t("bol.consigneePlaceholder")} className="bg-secondary/50" value={docField("consignee", preCounterparty)} onChange={set("consignee")} />
+                 <Input placeholder={t("bol.consigneePlaceholder")} className="bg-secondary/50" value={docField("consignee", trade.importer.name)} onChange={set("consignee")} />
                </div>
                <div className="col-span-2">
                  <label className="text-sm font-medium text-foreground mb-1.5 block">{t("bol.notify")}</label>
@@ -3619,14 +3669,26 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
          )
        ) : isDocumentType ? (
           lockedSections.has(selectedDoc!) ? (
+            isReceivedDoc(role, selectedDoc!) ? (
+              <LockedSectionView
+                title={DOC_TITLE_KEYS[selectedDoc!] ?? "sidebar.documents"}
+                fields={[
+                  ["doc.referenceNo", field("referenceNo")],
+                  ["doc.date", field("date")],
+                  ["gdoc.issuedBy", preCounterparty],
+                  ["doc.amount", field("amount")],
+                  ["doc.currency", field("docCurrency") || preCurrency || "GBP"],
+                  ...(field("notes") ? [["common.notes", field("notes")] as [MessageKey, string]] : []),
+                ]}
+                onEdit={() => onUnlockSection?.(selectedDoc!)}
+                colSpanFields={["common.notes"]}
+              />
+            ) : (
             <LockedSectionView title={DOC_TITLE_KEYS[selectedDoc!] ?? "sidebar.documents"} fields={[["doc.referenceNo", field("referenceNo")], ["doc.date", field("date") || preDate], ["gdoc.issuedBy", field("issuedBy") || preFrom], [counterpartyKey, field("counterparty") || preCounterparty], ["doc.amount", field("amount") || preAmount], ["doc.currency", field("docCurrency") || preCurrency || "GBP"], ...(field("notes") ? [["common.notes", field("notes")] as [MessageKey, string]] : [])]} onEdit={() => onUnlockSection?.(selectedDoc!)} colSpanFields={["common.notes"]} branding={docBranding} businessDoc={businessDocFor(selectedDoc!)} />
+            )
           ) :
           (() => {
-            // Determine if this doc is upload-only based on role
-            const uploadOnlySellerDocs = ["purchase-order"];
-            const uploadOnlyBuyerDocs = ["estimate-quote", "invoice", "picking-list", "delivery-note"];
-            const isUploadOnly = (role === "seller" && uploadOnlySellerDocs.includes(selectedDoc!)) ||
-                                 (role === "buyer" && uploadOnlyBuyerDocs.includes(selectedDoc!));
+            const received = isReceivedDoc(role, selectedDoc!);
             const docTitle = t(DOC_TITLE_KEYS[selectedDoc!] ?? "sidebar.documents");
 
             return (
@@ -3635,7 +3697,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                   {docTitle}
                 </h2>
 
-                {!isUploadOnly && (
+                {!received && (
                   <div className="border-t border-border pt-5">
                     <p className="text-xs text-muted-foreground mb-4">
                       {t("doc.preFilled")}
@@ -3675,34 +3737,47 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                         />
                       </div>
                     </div>
-                    <div className="flex gap-2 mt-4">
-                      <Button onClick={onSave}>{tf("gdoc.saveDoc", { doc: docTitle })}</Button>
-                    </div>
                   </div>
                 )}
 
-                {isUploadOnly && (
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {t("gdoc.uploadOnly")}
-                    </p>
-                    <div className="max-w-lg space-y-4">
+                {received && (
+                  <>
+                    <p className="text-sm text-muted-foreground">{tf("gdoc.received", { name: preCounterparty || counterpartyLabel })}</p>
+                    <div className="grid grid-cols-2 gap-4 max-w-lg">
                       <div>
-                        <label className="text-sm font-medium text-foreground mb-1.5 block">{t("common.notes")}</label>
+                        <label htmlFor={`${foldId}-ref`} className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.referenceNo")}</label>
+                        <Input id={`${foldId}-ref`} className="bg-secondary/50" value={field("referenceNo")} onChange={set("referenceNo")} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${foldId}-date`} className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.date")}</label>
+                        <Input id={`${foldId}-date`} type="date" className="bg-secondary/50" value={field("date")} onChange={set("date")} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${foldId}-amount`} className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.amount")}</label>
+                        <Input id={`${foldId}-amount`} type="number" placeholder="0.00" className="bg-secondary/50" value={field("amount")} onChange={set("amount")} />
+                        {productTotals.totalIncTax > 0 && (
+                          <p className="text-xs text-muted-foreground mt-1">{tf("gdoc.orderTotal", { amount: `${preCurrency} ${money(productTotals.totalIncTax)}`.trim() })}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.currency")}</label>
+                        <CurrencySelect value={docField("docCurrency", preCurrency) || "GBP"} onChange={(v) => onFieldChange("docCurrency", v)} />
+                      </div>
+                      <div className="col-span-2">
+                        <label htmlFor={`${foldId}-notes`} className="text-sm font-medium text-foreground mb-1.5 block">{t("common.notes")}</label>
                         <GrowingTextarea
+                          id={`${foldId}-notes`}
                           placeholder={t("gdoc.notesPlaceholder")}
                           className="flex min-h-[80px] w-full rounded-md border border-input bg-secondary/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                           value={field("notes")}
                           onChange={(e) => onFieldChange("notes", e.target.value)}
                         />
                       </div>
-                      <div className="flex gap-2">
-                        <Button onClick={onSave}>{tf("gdoc.saveDoc", { doc: docTitle })}</Button>
-                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
+                {!received && (
                 <div className="border-t border-border pt-5 flex gap-3 max-w-md">
                   <Button
                     variant="outline"
@@ -3712,17 +3787,16 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                     <Paperclip className="mr-2 h-4 w-4" />
                     {t("gdoc.attach")}
                   </Button>
-                  {!isUploadOnly && (
-                    <Button
-                      variant="outline"
-                      className="flex-1 justify-center"
-                      onClick={() => toast.info(`${t("doc.generate")}: ${t("toast.comingSoon")}`)}
-                    >
-                      <Wand2 className="mr-2 h-4 w-4" />
-                      {t("doc.generate")}
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    className="flex-1 justify-center"
+                    onClick={() => toast.info(`${t("doc.generate")}: ${t("toast.comingSoon")}`)}
+                  >
+                    <Wand2 className="mr-2 h-4 w-4" />
+                    {t("doc.generate")}
+                  </Button>
                 </div>
+                )}
 
                 <div className="border-t border-border pt-5 max-w-md">
                   {renderSectionButtons(selectedDoc!, t("doc.save"))}

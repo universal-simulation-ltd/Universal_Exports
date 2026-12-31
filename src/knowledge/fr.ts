@@ -78,7 +78,7 @@ Un tarif est une taxe prélevée sur la marchandise au moment de son importation
 
 ## Comment l'application les consulte
 
-Lorsque vous saisissez le code de nomenclature d'un produit, le vérificateur de tarifs interroge le UK Trade Tariff Service, la base de données tarifaire publique du gouvernement britannique, pour obtenir les taux de droits, la TVA et les autres mesures liés à ce code. Votre navigateur contacte directement le service et n'envoie que le code, pas le reste de votre projet. Comme il s'agit du tarif du Royaume-Uni, le vérificateur n'a de sens que si l'une des parties à l'échange se trouve au Royaume-Uni.
+Lorsque vous saisissez le code de nomenclature d'un produit, le vérificateur de tarifs interroge le UK Trade Tariff Service, la base de données tarifaire publique du gouvernement britannique, pour obtenir les taux de droits, la TVA et les autres mesures liés à ce code. Votre navigateur contacte directement le service et n'envoie que le code et le pays d'origine de la marchandise, pas le reste de votre projet. Comme il s'agit du tarif du Royaume-Uni, le vérificateur n'a de sens que si l'une des parties à l'échange se trouve au Royaume-Uni.
 
 Considérez le résultat comme un point de départ utile, et non comme une décision officielle. En cas de doute sur un classement, vérifiez-le auprès du service officiel ou d'un conseiller en douane avant d'expédier.
 
@@ -201,7 +201,7 @@ Les preuves de signature et la copie signée sont conservées 7 ans après la si
 
 ## Services avec lesquels l'application communique
 
-- **UK Trade Tariff Service** — lorsque vous recherchez un code de nomenclature, le code y est envoyé.
+- **UK Trade Tariff Service**: lorsque vous recherchez un code de nomenclature, le code et le pays d'origine y sont envoyés. Lorsque vous cherchez un code, les mots saisis le sont aussi.
 - **Recherche Companies House** — lorsque vous recherchez votre numéro d'entreprise dans vos coordonnées, il est vérifié par l'intermédiaire du serveur d'UNI·SIM.
 - **E-mail** — si vous demandez à l'application d'envoyer une demande de signature, l'adresse du destinataire, son nom et le lien de signature sont transmis au fournisseur de messagerie d'UNI·SIM pour la distribuer.
 

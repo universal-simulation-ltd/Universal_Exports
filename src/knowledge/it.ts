@@ -78,7 +78,7 @@ Una tariffa è un'imposta applicata alla merce al momento dell'importazione. L'a
 
 ## Come l'app li consulta
 
-Quando inserisci il codice doganale di un prodotto, il verificatore di tariffe interroga lo UK Trade Tariff Service, la banca dati tariffaria pubblica del governo britannico, per ottenere le aliquote di dazio, l'IVA e le altre misure di quel codice. Il tuo browser contatta direttamente il servizio e invia solo il codice, non il resto del progetto. Poiché i dati sono quelli della tariffa del Regno Unito, il verificatore ha senso solo quando una delle parti commerciali si trova nel Regno Unito.
+Quando inserisci il codice doganale di un prodotto, il verificatore di tariffe interroga lo UK Trade Tariff Service, la banca dati tariffaria pubblica del governo britannico, per ottenere le aliquote di dazio, l'IVA e le altre misure di quel codice. Il tuo browser contatta direttamente il servizio e invia solo il codice e il paese di origine della merce, non il resto del progetto. Poiché i dati sono quelli della tariffa del Regno Unito, il verificatore ha senso solo quando una delle parti commerciali si trova nel Regno Unito.
 
 Considera il risultato un utile punto di partenza, non una decisione ufficiale. Se hai dubbi su una classificazione, verificala con il servizio ufficiale o con un consulente doganale prima di spedire.
 
@@ -201,7 +201,7 @@ Le prove della firma e la copia firmata vengono conservate per 7 anni dalla firm
 
 ## Servizi con cui l'app comunica
 
-- **UK Trade Tariff Service** — quando cerchi un codice doganale, il codice viene inviato lì.
+- **UK Trade Tariff Service**: quando cerchi un codice doganale, il codice e il paese di origine vengono inviati lì. Quando cerchi un codice, vengono inviate anche le parole che scrivi.
 - **Ricerca su Companies House** — quando cerchi il tuo numero di impresa nei tuoi dati, viene verificato tramite il server di UNI·SIM.
 - **Email** — se chiedi all'app di inviare una richiesta di firma, l'indirizzo del destinatario, il suo nome e il link di firma vengono trasmessi al fornitore email di UNI·SIM per recapitarla.
 

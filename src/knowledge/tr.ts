@@ -78,7 +78,7 @@ Gümrük tarifesi, mallar ithal edilirken alınan bir vergidir. Oran; GTİP kodu
 
 ## Uygulama bunları nasıl sorgular
 
-Bir ürün için GTİP kodu girdiğinizde tarife denetleyicisi, Birleşik Krallık hükümetinin kamuya açık tarife veritabanı olan UK Trade Tariff Service'ten o kodun vergi oranlarını, KDV'sini ve diğer önlemlerini ister. Tarayıcınız hizmete doğrudan bağlanır ve projenizin geri kalanını değil, yalnızca kodu gönderir. Veriler Birleşik Krallık'ın tarifesi olduğundan denetleyici yalnızca ticaret taraflarından biri Birleşik Krallık'ta olduğunda anlamlıdır.
+Bir ürün için GTİP kodu girdiğinizde tarife denetleyicisi, Birleşik Krallık hükümetinin kamuya açık tarife veritabanı olan UK Trade Tariff Service'ten o kodun vergi oranlarını, KDV'sini ve diğer önlemlerini ister. Tarayıcınız hizmete doğrudan bağlanır ve projenizin geri kalanını değil, yalnızca kodu ve malın menşe ülkesini gönderir. Veriler Birleşik Krallık'ın tarifesi olduğundan denetleyici yalnızca ticaret taraflarından biri Birleşik Krallık'ta olduğunda anlamlıdır.
 
 Sonucu bağlayıcı bir karar olarak değil, yararlı bir başlangıç noktası olarak görün. Bir sınıflandırmadan emin değilseniz sevkiyattan önce resmi hizmetten veya bir gümrük danışmanından kontrol edin.
 
@@ -201,7 +201,7 @@ Ayrıca açılan belgenin ve imzalı kopyanın SHA-256 parmak izini kaydeder. Bu
 
 ## Uygulamanın iletişim kurduğu hizmetler
 
-- **UK Trade Tariff Service** — bir GTİP kodu sorguladığınızda kod oraya gönderilir.
+- **UK Trade Tariff Service**: bir GTİP kodu sorguladığınızda kod ve menşe ülkesi oraya gönderilir. Kod ararken yazdığınız sözcükler de gönderilir.
 - **Companies House sorgusu** — bilgilerinizde şirket numaranızı sorguladığınızda numara UNI·SIM'in sunucusu üzerinden kontrol edilir.
 - **E-posta** — uygulamadan bir imza talebi göndermesini isterseniz alıcının adresi, adı ve imza bağlantısı, teslim edilmesi için UNI·SIM'in e-posta sağlayıcısına iletilir.
 

@@ -78,7 +78,7 @@ Um direito aduaneiro é um imposto cobrado sobre as mercadorias quando são impo
 
 ## Como a aplicação os consulta
 
-Quando introduz um código de mercadoria para um produto, o verificador de pautas consulta o UK Trade Tariff Service, a base de dados pública de pautas do governo do Reino Unido, para obter as taxas de direitos, o IVA e outras medidas desse código. O seu navegador contacta o serviço diretamente e envia apenas o código, não o resto do projeto. Como os dados correspondem à pauta do Reino Unido, o verificador só faz sentido quando uma das partes do negócio está no Reino Unido.
+Quando introduz um código de mercadoria para um produto, o verificador de pautas consulta o UK Trade Tariff Service, a base de dados pública de pautas do governo do Reino Unido, para obter as taxas de direitos, o IVA e outras medidas desse código. O seu navegador contacta o serviço diretamente e envia apenas o código e o país de origem da mercadoria, não o resto do projeto. Como os dados correspondem à pauta do Reino Unido, o verificador só faz sentido quando uma das partes do negócio está no Reino Unido.
 
 Considere o resultado um ponto de partida útil, e não uma decisão vinculativa. Se tiver dúvidas sobre uma classificação, confirme-a no serviço oficial ou junto de um consultor aduaneiro antes de expedir.
 
@@ -201,7 +201,7 @@ As provas da assinatura e a cópia assinada são conservadas durante 7 anos apó
 
 ## Serviços com que a aplicação comunica
 
-- **UK Trade Tariff Service** — quando consulta um código de mercadoria, o código é enviado para esse serviço.
+- **UK Trade Tariff Service**: quando consulta um código de mercadoria, o código e o país de origem são enviados para esse serviço. Quando procura um código, as palavras que escreve também são enviadas.
 - **Consulta à Companies House** — quando consulta o número da sua empresa nos seus dados, este é verificado através do servidor da UNI·SIM.
 - **E-mail** — se pedir à aplicação que envie um pedido de assinatura, o endereço do destinatário, o nome deste e a ligação de assinatura são transmitidos ao fornecedor de e-mail da UNI·SIM para a entrega.
 

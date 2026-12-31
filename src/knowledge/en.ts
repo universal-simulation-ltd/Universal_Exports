@@ -78,7 +78,7 @@ A tariff is a tax charged on goods as they are imported. The rate depends on the
 
 ## How the app looks them up
 
-When you enter a commodity code for a product, the tariff checker asks the UK Trade Tariff Service, the UK government's public tariff database, for that code's duty rates, VAT and other measures. Your browser contacts the service directly and sends only the code, not the rest of your project. Because the data is the UK's tariff, the checker is only meaningful when one of the trading parties is in the UK.
+When you enter a commodity code for a product, the tariff checker asks the UK Trade Tariff Service, the UK government's public tariff database, for that code's duty rates, VAT and other measures. Your browser contacts the service directly and sends only the code and the country the goods come from, not the rest of your project. Because the data is the UK's tariff, the checker is only meaningful when one of the trading parties is in the UK.
 
 Treat the result as a helpful starting point, not a ruling. If you are unsure of a classification, check it with the official service or a customs adviser before you ship.
 
@@ -201,7 +201,7 @@ Signing evidence and the signed copy are kept for 7 years after signing, then de
 
 ## Services the app talks to
 
-- **UK Trade Tariff Service** — when you look up a commodity code, the code is sent there.
+- **UK Trade Tariff Service**: when you look up a commodity code, the code and the country of origin are sent there. When you search for a code, so are the words you search with.
 - **Companies House lookup** — when you look up your company number in Your details, it is checked through UNI·SIM's server.
 - **Email** — if you ask the app to send a signing request, the recipient's address, their name and the signing link are passed to UNI·SIM's email provider to deliver it.
 

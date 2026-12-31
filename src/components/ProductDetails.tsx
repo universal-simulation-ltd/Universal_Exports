@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useId } from "react";
 import { Input } from "@/components/ui/input";
 import { Button, Key } from "@/components/ui/button";
 import TooltipLabel from "@/components/TooltipLabel";
-import { Plus, Trash2, Package, ShoppingCart, Search, Pencil, Check, X } from "lucide-react";
+import { Plus, Trash2, Package, ShoppingCart, Search, Pencil, Check, X, ClipboardPaste } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -12,10 +12,14 @@ import {
   CatalogueProduct,
   loadCatalogue,
   addToCatalogue,
+  addManyToCatalogue,
   removeFromCatalogue,
   updateCatalogueProduct,
   catalogueDisplayTitle,
 } from "@/lib/productCatalogueStore";
+import CommodityFinder from "@/components/CommodityFinder";
+import ProductPaste from "@/components/ProductPaste";
+import type { PastedProduct } from "@/lib/productPaste";
 import { ownProducts } from "@/lib/invoicesHandoff";
 import { toast } from "sonner";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
@@ -32,7 +36,6 @@ const emptyLine = (): LineItem => ({ catalogueId: "", units: "", discount: "", d
 interface ProductDetailsProps {
   formData: Record<string, string>;
   onFieldChange: (field: string, value: string) => void;
-  onSave: () => void;
   extraCatalogue?: CatalogueProduct[];
 }
 
@@ -44,8 +47,8 @@ function parseLines(formData: Record<string, string>): LineItem[] {
   return [];
 }
 
-const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: ProductDetailsProps) => {
-  const { t, tf, money } = useDrafterI18n();
+const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDetailsProps) => {
+  const { t, tf, tp, money } = useDrafterI18n();
   const [catalogueBase, setCatalogueBase] = useState<CatalogueProduct[]>([]);
 
   useEffect(() => {
@@ -66,6 +69,8 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
   const [catalogueSearch, setCatalogueSearch] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const addFormId = useId();
+  const [findingCode, setFindingCode] = useState(false);
+  const [showPaste, setShowPaste] = useState(false);
   const [newProduct, setNewProduct] = useState({ code: "", hsCode: "", name: "", description: "", unitPrice: "", vatPercent: "" });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editProduct, setEditProduct] = useState({ code: "", hsCode: "", name: "", description: "", unitPrice: "", vatPercent: "" });
@@ -108,6 +113,24 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
       toast.error((err instanceof Error && err.message) || t("product.saveFailed"));
     }
   }, [newProduct, lines, updateLines, refreshCatalogue, t, tf]);
+
+  const handlePaste = async (pasted: PastedProduct[]) => {
+    const details = ({ code, hsCode, name, description, unitPrice, vatPercent }: Omit<CatalogueProduct, "id">) => ({ code, hsCode, name, description, unitPrice, vatPercent });
+    // Pasting the same list again orders the same products, not copies of them.
+    const same = (p: Omit<CatalogueProduct, "id">) => JSON.stringify(details(p));
+    const known = new Map(catalogue.map((p) => [same(p), p.id]));
+    const fresh = [...new Map(pasted.filter((p) => !known.has(same(p))).map((p) => [same(p), details(p)])).values()];
+    try {
+      for (const p of fresh.length ? await addManyToCatalogue(fresh) : []) known.set(same(p), p.id);
+    } catch {
+      toast.error(t("product.saveFailed"));
+      return;
+    }
+    refreshCatalogue();
+    updateLines([...lines, ...pasted.map((p) => ({ catalogueId: known.get(same(p))!, units: String(p.units), discount: "", discountAmount: "" }))]);
+    setShowPaste(false);
+    toast.success(tp("paste.added", pasted.length));
+  };
 
   const handleRemoveFromCatalogue = useCallback(async (id: string) => {
     if (own.some((p) => p.id === id)) setOwn(own.filter((p) => p.id !== id));
@@ -178,7 +201,7 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
 
       {/* Product Catalogue */}
       <div className="space-y-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Popover open={catalogueOpen} onOpenChange={setCatalogueOpen}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" disabled={catalogue.length === 0}>
@@ -273,7 +296,7 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
                               {p.description && <span>{p.description}</span>}
                             </p>
                           </button>
-                          <div className="flex gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex gap-0.5 shrink-0 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:!opacity-100">
                             <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t("product.edit")} title={t("product.edit")} onClick={(e) => {
                               e.stopPropagation();
                               setEditingId(p.id);
@@ -310,7 +333,14 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
             <Key><Plus /></Key>
             {t("product.addNew")}
           </Button>
+
+          <Button variant="outline" size="sm" onClick={() => setShowPaste(!showPaste)} aria-expanded={showPaste} aria-controls={`${addFormId}-paste`}>
+            <Key><ClipboardPaste /></Key>
+            {t("paste.open")}
+          </Button>
         </div>
+
+        {showPaste && <div id={`${addFormId}-paste`}><ProductPaste onAdd={handlePaste} onCancel={() => setShowPaste(false)} /></div>}
 
         {showAddForm && (
           <div id={addFormId} className="rounded-md border border-border p-4 space-y-3 bg-secondary/20">
@@ -323,11 +353,21 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t("product.hsCode")}</label>
                 <Input placeholder="8471.30" className="bg-secondary/50 h-8 text-sm" value={newProduct.hsCode} onChange={(e) => setNewProduct({ ...newProduct, hsCode: e.target.value })} />
+                {!findingCode && (
+                  <button type="button" className="mt-1 py-1 text-xs font-medium text-orange-700 dark:text-primary hover:underline" onClick={() => setFindingCode(true)}>
+                    {t("product.findCode")}
+                  </button>
+                )}
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t("product.nameLabel")}</label>
                 <Input placeholder={t("product.namePlaceholder")} className="bg-secondary/50 h-8 text-sm" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} />
               </div>
+              {findingCode && (
+                <div className="col-span-2">
+                  <CommodityFinder initial={newProduct.hsCode || newProduct.name} onPick={(c) => { setNewProduct((p) => ({ ...p, hsCode: c.code })); setFindingCode(false); }} />
+                </div>
+              )}
               <div className="col-span-2">
                 <label className="text-xs text-muted-foreground mb-1 block">{t("product.description")}</label>
                 <Input placeholder={t("product.descPlaceholder")} className="bg-secondary/50 h-8 text-sm" value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} />
@@ -369,7 +409,7 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
                       <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="grid grid-cols-2 sm:flex gap-3">
                     <div className="flex-1">
                       <label className="text-xs text-muted-foreground mb-1 block">{t("product.units")}</label>
                       <Input
@@ -453,8 +493,6 @@ const ProductDetails = ({ formData, onFieldChange, onSave, extraCatalogue }: Pro
           </div>
         </div>
       )}
-
-      <Button className="mt-2" onClick={onSave}>{t("product.save")}</Button>
     </div>
   );
 };

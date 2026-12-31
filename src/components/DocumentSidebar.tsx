@@ -29,6 +29,7 @@ import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import BrandFooter from "@/components/BrandFooter";
+import { isReceivedDoc } from "@/lib/docRoles";
 
 interface DocumentSidebarProps {
   selected: string | null;
@@ -71,17 +72,11 @@ const docRequiredFields: Record<string, string[]> = {
   "credit-note": ["referenceNo", "date", "counterparty", "amount", "docCurrency"],
   "receipt": ["referenceNo", "date", "counterparty", "amount", "docCurrency"],
   "letter-of-credit": ["referenceNo", "date", "counterparty", "amount", "docCurrency"],
-  "transaction": ["drawer", "drawee", "payee", "issueDate", "maturityDate", "billAmount", "currency"],
+  "transaction": ["drawer", "drawee", "payee", "currency", "incoterms"],
   "shipment": ["portLoading", "portDischarge"],
   "product-details": ["productLines"],
   "coo": ["countryOfOrigin"],
   "customs": ["appliedRules"],
-};
-
-// Upload-only docs per role — these only need an attached file
-const uploadOnlyByRole: Record<string, string[]> = {
-  seller: ["purchase-order"],
-  buyer: ["estimate-quote", "invoice", "picking-list", "delivery-note"],
 };
 
 type DocStatus = "none" | "partial" | "complete";
@@ -93,12 +88,11 @@ function getDocStatus(formData: Record<string, string> | undefined, docId: strin
     return "none";
   }
 
-  const uploadOnly = uploadOnlyByRole[role] || [];
-  if (uploadOnly.includes(docId)) {
-    const hasAttachment = formData["attachedFileName"] && formData["attachedFileName"].trim() !== "";
-    const hasNotes = formData["notes"] && formData["notes"].trim() !== "";
-    if (hasAttachment || hasNotes) return "complete";
-    return "none";
+  // A document the other side sent: which one it is, and its date.
+  if (isReceivedDoc(role, docId)) {
+    const has = (key: string) => !!formData[key]?.trim();
+    if ((has("referenceNo") && has("date")) || has("attachedFileName")) return "complete";
+    return has("referenceNo") || has("date") || has("amount") || has("notes") || savedSections?.has(docId) ? "partial" : "none";
   }
 
   const fields = docRequiredFields[docId];
@@ -569,8 +563,8 @@ const DocumentSidebar = ({ selected, onSelect, disabled, disabledDocs = [], inco
               </div>
             )}
 
-            {/* Export Agreement - collapsed when disabled */}
-            {!disabledDocs.includes("eboxy") && (
+            {/* Customs - collapsed when disabled */}
+            {!disabledDocs.includes("customs") && (
               <div className="animate-fade-in">
                 <button
                   onClick={() => setEbillOpen(!ebillOpen)}

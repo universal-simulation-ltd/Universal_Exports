@@ -78,7 +78,7 @@ Ein Zoll ist eine Abgabe, die bei der Einfuhr von Waren erhoben wird. Der Satz h
 
 ## Wie die App sie nachschlägt
 
-Wenn du für ein Produkt eine Warennummer eingibst, fragt die Zolltarifprüfung beim UK Trade Tariff Service, der öffentlichen Zolltarifdatenbank der britischen Regierung, die Zollsätze, die Umsatzsteuer und weitere Maßnahmen für diese Nummer ab. Dein Browser kontaktiert den Dienst direkt und sendet nur die Nummer, nicht den Rest deines Projekts. Da es sich um den britischen Zolltarif handelt, ist die Prüfung nur aussagekräftig, wenn eine der Handelsparteien im Vereinigten Königreich ansässig ist.
+Wenn du für ein Produkt eine Warennummer eingibst, fragt die Zolltarifprüfung beim UK Trade Tariff Service, der öffentlichen Zolltarifdatenbank der britischen Regierung, die Zollsätze, die Umsatzsteuer und weitere Maßnahmen für diese Nummer ab. Dein Browser kontaktiert den Dienst direkt und sendet nur die Nummer und das Ursprungsland der Ware, nicht den Rest deines Projekts. Da es sich um den britischen Zolltarif handelt, ist die Prüfung nur aussagekräftig, wenn eine der Handelsparteien im Vereinigten Königreich ansässig ist.
 
 Betrachte das Ergebnis als hilfreichen Ausgangspunkt, nicht als verbindliche Entscheidung. Wenn du dir bei einer Einreihung unsicher bist, prüfe sie vor dem Versand beim offiziellen Dienst oder mit einer Zollberatung.
 
@@ -201,7 +201,7 @@ Nachweise der Unterschrift und die unterschriebene Kopie werden 7 Jahre nach der
 
 ## Dienste, mit denen die App kommuniziert
 
-- **UK Trade Tariff Service** — wenn du eine Warennummer nachschlägst, wird die Nummer dorthin gesendet.
+- **UK Trade Tariff Service**: wenn du eine Warennummer nachschlägst, werden die Nummer und das Ursprungsland dorthin gesendet. Wenn du nach einer Nummer suchst, auch deine Suchwörter.
 - **Companies-House-Abfrage** — wenn du deine Unternehmensnummer in deinen Daten nachschlägst, wird sie über den Server von UNI·SIM geprüft.
 - **E-Mail** — wenn du die App eine Unterschriftsanfrage senden lässt, werden die Adresse des Empfängers, sein Name und der Unterschriftslink an den E-Mail-Anbieter von UNI·SIM übermittelt, um sie zuzustellen.
 
