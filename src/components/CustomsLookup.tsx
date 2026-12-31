@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronUp, ExternalLink, Loader2, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
+import { Radio } from "@unisim/sdk";
 import { Button } from "@/components/ui/button";
 import CommodityFinder from "@/components/CommodityFinder";
 import LandedCost from "@/components/LandedCost";
@@ -240,11 +241,9 @@ const CustomsLookup = ({ allForms, formData, onFieldChange, role, extraProducts,
         <fieldset className="space-y-1.5">
           <legend className="text-xs text-muted-foreground mb-1">{t("customs.rateToUse")}</legend>
           {[false, true].map((lower) => (
-            <label key={String(lower)} className="flex items-center gap-2.5 py-1 cursor-pointer text-foreground">
-              <input
-                type="radio"
+            <label key={String(lower)} className="flex min-h-11 items-center gap-2.5 py-1 cursor-pointer text-foreground">
+              <Radio
                 name={`${id}-rate-${productName}`}
-                className="h-4 w-4 accent-primary"
                 checked={lowerRate.has(result.hsCode) === lower}
                 onChange={() => chooseRate(result, productName, lower)}
               />
