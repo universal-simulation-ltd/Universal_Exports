@@ -1,8 +1,8 @@
 {
   "app": "universal-exports",
   "appVersion": "0.0.0",
-  "generated": "2026-12-01",
-  "noticesCount": 158,
+  "generated": "2026-12-31",
+  "noticesCount": 157,
   "ships": [
     {
       "name": "@hookform/resolvers",
@@ -209,7 +209,7 @@
     },
     {
       "name": "react-router-dom",
-      "version": "7.18.4",
+      "version": "7.18.8",
       "licence": "MIT",
       "repo": "https://github.com/remix-run/react-router",
       "authors": [
@@ -269,17 +269,6 @@
       "homepage": "https://vaul.emilkowal.ski/",
       "authors": [
         "Emil Kowalski"
-      ],
-      "source": "node_modules"
-    },
-    {
-      "name": "zod",
-      "version": "3.25.76",
-      "licence": "MIT",
-      "repo": "https://github.com/colinhacks/zod",
-      "homepage": "https://zod.dev",
-      "authors": [
-        "Colin McDonnell"
       ],
       "source": "node_modules"
     }
