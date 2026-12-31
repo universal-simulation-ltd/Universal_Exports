@@ -320,7 +320,7 @@ const ExportAgreementWorkflow = ({
     const { blob, url, labelQr } = await buildPdfWithViewLink({
       name: signerName.trim(),
       dataUrl: signature,
-      date: format(signedOn, "PPP"),
+      date: format(signedOn, "d MMMM yyyy"),
       stampDataUrl: stamp.startsWith("data:") ? stamp : undefined,
       attest,
     });

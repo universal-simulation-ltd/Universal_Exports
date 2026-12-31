@@ -189,7 +189,7 @@ export async function buildAgreementPdf(input: AgreementPdfInput): Promise<Built
   const subtitle = doc.splitTextToSize(subtitleParts.join("  ·  "), textWidth);
   doc.text(subtitle, MARGIN, y);
   y += LINE * subtitle.length;
-  doc.text(`Generated ${new Date().toLocaleDateString()}`, MARGIN, y);
+  doc.text(`Generated ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`, MARGIN, y);
   y += LINE;
 
   // Keep the divider clear of the QR block when one is stamped.
