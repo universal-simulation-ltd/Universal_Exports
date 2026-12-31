@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react'
 import { User, Session } from '@supabase/supabase-js'
-import { clearUnfinishedWork, useUniversal } from '@unisim/sdk'
+import { clearUnfinishedWork, newPasswordMessage, useLanguage, useUniversal } from '@unisim/sdk'
 import { adoptLegacySession } from '@/lib/supabase'
 import { BASE_PATH } from '@/lib/basePath'
 
@@ -31,6 +31,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { supabase, session, loading: providerLoading } = useUniversal()
+  const { language } = useLanguage()
   // 'pending' → 'done' once an old app-only session has been carried across
   // (or found absent). Until then the /app gate waits, rather than bouncing a
   // signed-in drafter to /auth for the instant before the session lands.
@@ -62,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signUp = async (email: string, password: string, metadata?: Record<string, unknown>) => {
+    const refused = await newPasswordMessage(password, language, 'exports')
+    if (refused) return { error: new Error(refused) }
     // metadata lands in auth.users.raw_user_meta_data — the sign-up gate uses
     // it to record the verified Companies House number on the Universal ID.
     //

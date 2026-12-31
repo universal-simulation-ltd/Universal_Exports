@@ -140,7 +140,7 @@ export default function Auth() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                minLength={6}
+                minLength={mode === 'signup' ? 8 : undefined}
               />
             </div>
             <Button
