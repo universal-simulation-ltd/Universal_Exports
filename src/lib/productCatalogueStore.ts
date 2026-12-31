@@ -74,38 +74,38 @@ export async function loadCatalogue(): Promise<CatalogueProduct[]> {
   return data.map(rowToProduct)
 }
 
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+
 export async function addToCatalogue(product: Omit<CatalogueProduct, 'id'>): Promise<CatalogueProduct> {
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  return (await addManyToCatalogue([product]))[0]
+}
+
+/** All of them, or (when it throws) none. In the order given. */
+export async function addManyToCatalogue(products: Omit<CatalogueProduct, 'id'>[]): Promise<CatalogueProduct[]> {
+  const added = products.map((p) => ({ ...p, id: newId() }))
 
   if (!(await isAuthenticated())) {
-    const newProduct = { ...product, id }
-    setLocal([...getLocal(), newProduct])
-    return newProduct
+    setLocal([...getLocal(), ...added])
+    return added
   }
 
   const { data: { user } } = await supabase.auth.getUser()
-
-  const { data, error } = await supabase
-    .from('exports_product_catalogue')
-    .insert({
-      id,
-      user_id: user!.id,
-      code: product.code,
-      hs_code: product.hsCode,
-      name: product.name,
-      description: product.description,
-      unit_price: product.unitPrice,
-      vat_percent: product.vatPercent,
-    })
-    .select()
-    .single()
+  const { error } = await supabase.from('exports_product_catalogue').insert(added.map((p) => ({
+    id: p.id,
+    user_id: user!.id,
+    code: p.code,
+    hs_code: p.hsCode,
+    name: p.name,
+    description: p.description,
+    unit_price: p.unitPrice,
+    vat_percent: p.vatPercent,
+  })))
 
   if (error) {
-    console.error('Error adding product:', error)
+    console.error('Error adding products:', error)
     throw error
   }
-
-  return rowToProduct(data)
+  return added
 }
 
 export async function removeFromCatalogue(id: string): Promise<void> {
@@ -136,7 +136,10 @@ export async function updateCatalogueProduct(updated: CatalogueProduct): Promise
     })
     .eq('id', updated.id)
 
-  if (error) console.error('Error updating product:', error)
+  if (error) {
+    console.error('Error updating product:', error)
+    throw error
+  }
 }
 
 export function catalogueDisplayTitle(p: CatalogueProduct): string {
