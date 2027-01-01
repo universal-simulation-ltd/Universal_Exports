@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Loader2, Paperclip, X } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { SignInDialog, useFileDrop, useHostedUploads, useUniversal, withReturnUrl, type HostedUpload } from "@unisim/sdk";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,9 @@ import type { MessageKey } from "@/lib/i18n";
 import {
   ATTACHMENT_ACCEPT,
   attachFile,
+  attachmentContentFits,
   attachmentFolder,
+  attachmentKind,
   attachmentProblem,
   downloadAttachment,
   removeAttachment,
@@ -81,6 +83,12 @@ export default function DocAttachments({ projectId, docId, label, onChange, chil
       return;
     }
     setBusy(true);
+    // A Word or Excel file is looked into first: it must be what its name says.
+    if (!(await attachmentContentFits(file))) {
+      setBusy(false);
+      toast.error(t("att.wrongType"));
+      return;
+    }
     setProblem(null);
     const res = await attachFile(supabase, { orgId: activeOrgId, userId: user.id, projectId, docId }, file);
     setBusy(false);
@@ -168,9 +176,11 @@ export default function DocAttachments({ projectId, docId, label, onChange, chil
         <ul className="space-y-2" aria-label={t("att.files")}>
           {files.map((file) => {
             const name = file.file_name || t("att.files");
+            const kind = attachmentKind(file.file_name);
+            const Icon = kind === "word" ? FileText : kind === "sheet" ? FileSpreadsheet : Paperclip;
             return (
               <li key={file.id} className="flex items-center gap-2 rounded-md border border-border bg-secondary/30 px-3 py-1.5 text-sm">
-                <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-foreground">{name}</span>
                   <span className="block text-xs text-muted-foreground">{tf("att.size", { size: megabytes(file.size_bytes) })}</span>

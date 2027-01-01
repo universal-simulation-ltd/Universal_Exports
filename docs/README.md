@@ -118,11 +118,17 @@ delivery note, receipt, credit note) and both said "coming soon" until now.
   of the same company could read one through the API, as with a backup.
   `isAttachmentPath` keeps them out of the Back up dialog's list. Do not give
   them a product code of their own: an unknown product gets one item (0199).
-- **Limits:** 10 MB a file; PDF, JPG, PNG and WebP, checked by extension. The
-  stored type comes from that list, never from `file.type`. No Word or Excel:
-  the store refuses them on both backends (the bucket's list, 0128, and
-  `isAllowedHostedType` in the platform's hosted-files function), so offering
-  them would need a platform change first.
+- **Limits:** 10 MB a file; PDF, JPG, PNG, WebP, and since 2027-01-01 Word
+  (.docx) and Excel (.xlsx), checked by extension. The stored type comes from
+  that list, never from `file.type`. Only those two Office types: no .doc or
+  .xls and nothing macro-enabled (.docm, .xlsm). A Word or Excel file gets two
+  more checks: the browser must not name it as another type (an empty type is
+  fine, browsers often give none), and `attachmentContentFits` reads it on the
+  device to see that it is a zip with no `vbaProject.bin` in it. The store has
+  to take a type on both backends first: the bucket's list and
+  `isAllowedHostedType` in the platform's hosted-files function, widened
+  together in platform migration 0431 (applied, with the function and the
+  Worker, 2027-01-01).
 - **Downloads are always saved, never opened in a tab.** A blob URL of
   somebody else's file opened in a tab would run in this app's origin.
 - The first attached file's name is written to the document's

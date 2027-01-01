@@ -28,10 +28,11 @@ export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
  * comes from this list, never from the browser's guess (`file.type`), so a
  * page of HTML or an SVG can't be stored as something a browser would run.
  *
- * PDFs and pictures only. The store takes nothing else on either backend:
- * Word and Excel types are on neither the bucket's list (0128) nor the
- * hosted-files function's (`isAllowedHostedType`), so adding them here would
- * only offer files that are then refused.
+ * PDFs, pictures, and since 2027-01-01 Word (.docx) and Excel (.xlsx). Only
+ * those two Office types: not the old .doc and .xls, and nothing that can
+ * carry macros (.docm, .xlsm). The store has to take a type on both backends
+ * before it is offered here: the bucket's list and the hosted-files
+ * function's (`isAllowedHostedType`), widened together in platform 0431.
  */
 export const ATTACHMENT_TYPES: Record<string, string> = {
   pdf: "application/pdf",
@@ -39,10 +40,22 @@ export const ATTACHMENT_TYPES: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
-/** The file picker's `accept`. */
-export const ATTACHMENT_ACCEPT = Object.keys(ATTACHMENT_TYPES).map((ext) => `.${ext}`).join(",");
+/** The two Office extensions, which get the extra checks below. */
+const OFFICE_EXTENSIONS = ["docx", "xlsx"];
+
+/**
+ * The file picker's `accept`: every extension, and the two Office types by
+ * name as well, because some pickers (phones mostly) go by type and grey out
+ * a file they know only by its extension.
+ */
+export const ATTACHMENT_ACCEPT = [
+  ...Object.keys(ATTACHMENT_TYPES).map((ext) => `.${ext}`),
+  ...OFFICE_EXTENSIONS.map((ext) => ATTACHMENT_TYPES[ext]),
+].join(",");
 
 const extensionOf = (name: string) => /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase() ?? "";
 
@@ -51,14 +64,84 @@ export function attachmentType(fileName: string): string | null {
   return ATTACHMENT_TYPES[extensionOf(fileName)] ?? null;
 }
 
+/** Which icon a file gets in the list. */
+export type AttachmentKind = "word" | "sheet" | "other";
+
+export function attachmentKind(fileName: string | null | undefined): AttachmentKind {
+  const ext = extensionOf(fileName ?? "");
+  return ext === "docx" ? "word" : ext === "xlsx" ? "sheet" : "other";
+}
+
+/**
+ * What a browser may call a .docx or .xlsx. Often nothing at all (Windows
+ * with no Office installed, some phones), sometimes just "a zip" or "some
+ * bytes", so those pass. Anything else it names, a macro-enabled or old
+ * Office type above all, is a file with the wrong name on it.
+ */
+const OFFICE_LOOSE_TYPES = ["", "application/zip", "application/x-zip-compressed", "application/octet-stream"];
+
+function officeTypeFits(ext: string, browserType: string | undefined): boolean {
+  const reported = (browserType ?? "").split(";")[0].trim().toLowerCase();
+  return OFFICE_LOOSE_TYPES.includes(reported) || reported === ATTACHMENT_TYPES[ext];
+}
+
 export type AttachmentProblem = "wrongType" | "tooLarge" | "empty";
 
-/** Why a picked file can't be attached, or null when it can. */
-export function attachmentProblem(file: { name: string; size: number }): AttachmentProblem | null {
+/**
+ * Why a picked file can't be attached, or null when it can. By extension for
+ * everything; a Word or Excel file must also not be reported by the browser
+ * as some other type (an empty type is fine).
+ */
+export function attachmentProblem(file: { name: string; size: number; type?: string }): AttachmentProblem | null {
   if (!attachmentType(file.name)) return "wrongType";
+  const ext = extensionOf(file.name);
+  if (OFFICE_EXTENSIONS.includes(ext) && !officeTypeFits(ext, file.type)) return "wrongType";
   if (file.size <= 0) return "empty";
   if (file.size > ATTACHMENT_MAX_BYTES) return "tooLarge";
   return null;
+}
+
+const bytesOf = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
+const VBA_PROJECT = bytesOf("vbaProject.bin");
+
+function includesBytes(hay: Uint8Array, needle: number[]): boolean {
+  outer: for (let i = hay.indexOf(needle[0]); i !== -1 && i + needle.length <= hay.length; i = hay.indexOf(needle[0], i + 1)) {
+    for (let j = 1; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+/** A file's bytes. `Blob.arrayBuffer` where there is one, a FileReader otherwise (older WebViews). */
+function bufferOf(file: Blob): Promise<ArrayBuffer> {
+  if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+/**
+ * A look inside a Word or Excel file, which the name alone cannot give: a
+ * .docx or .xlsx is a zip, so it starts "PK", and one with macros in it (a
+ * .docm or .xlsm given a new name) carries a part called vbaProject.bin,
+ * whose name a zip keeps in the clear. True when the file is what its name
+ * says; always true for a PDF or a picture, which are not looked into.
+ *
+ * Read on the device; nothing is sent anywhere. The server does not look
+ * inside a file at all, so this is the only check of its kind.
+ */
+export async function attachmentContentFits(file: Blob & { name: string }): Promise<boolean> {
+  if (!OFFICE_EXTENSIONS.includes(extensionOf(file.name))) return true;
+  try {
+    const bytes = new Uint8Array(await bufferOf(file));
+    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) return false;
+    return !includesBytes(bytes, VBA_PROJECT);
+  } catch {
+    return false;
+  }
 }
 
 /** One path segment: letters, digits, dot, dash and underscore only. */
@@ -106,6 +189,7 @@ export async function attachFile(
 ): Promise<AttachResult> {
   const contentType = attachmentType(file.name);
   if (!contentType || attachmentProblem(file)) return { ok: false, error: "failed" };
+  if (!(await attachmentContentFits(file))) return { ok: false, error: "failed" };
   // Named before the place is reserved: see hostedPaths.ts for why.
   const path = `${attachmentFolder(where.orgId, where.userId, where.projectId, where.docId)}${newObjectId()}-${safeAttachmentName(file.name)}`;
   try {
