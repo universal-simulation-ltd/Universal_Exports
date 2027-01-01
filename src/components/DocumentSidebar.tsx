@@ -19,6 +19,7 @@ import {
   Landmark,
   Sparkles,
   ShieldCheck,
+  BadgeCheck,
   Building2,
   PanelLeftClose,
   Menu,
@@ -76,6 +77,7 @@ const docRequiredFields: Record<string, string[]> = {
   "shipment": ["portLoading", "portDischarge"],
   "product-details": ["productLines"],
   "coo": ["countryOfOrigin"],
+  "certificates": ["items"],
   "customs": ["appliedRules"],
 };
 
@@ -248,6 +250,7 @@ const DocumentSidebar = ({ selected, onSelect, disabled, disabledDocs = [], inco
     { id: "delivery-note", label: t("sidebar.deliveryNote"), icon: Truck },
     { id: "certificate-of-origin", label: t("sidebar.certificateOfOrigin"), icon: Award },
     { id: "bill-of-lading", label: t("sidebar.billOfLading"), icon: Anchor },
+    { id: "certificates", label: t("sidebar.certificates"), icon: BadgeCheck },
   ];
 
   const paymentItems = [

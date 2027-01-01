@@ -1,8 +1,8 @@
 {
   "app": "universal-exports",
   "appVersion": "0.0.0",
-  "generated": "2026-12-31",
-  "noticesCount": 157,
+  "generated": "2027-01-01",
+  "noticesCount": 162,
   "ships": [
     {
       "name": "@hookform/resolvers",
@@ -105,6 +105,17 @@
       "source": "node_modules"
     },
     {
+      "name": "fflate",
+      "version": "0.8.4",
+      "licence": "MIT",
+      "repo": "https://github.com/101arrowz/fflate",
+      "homepage": "https://101arrowz.github.io/fflate",
+      "authors": [
+        "Arjun Barrett"
+      ],
+      "source": "node_modules"
+    },
+    {
       "name": "input-otp",
       "version": "1.4.2",
       "licence": "MIT",
@@ -146,6 +157,18 @@
       "repo": "https://github.com/pacocoursey/next-themes",
       "authors": [
         "Paco Coursey"
+      ],
+      "source": "node_modules"
+    },
+    {
+      "name": "pdf-lib",
+      "version": "1.17.1",
+      "licence": "MIT",
+      "repo": "https://github.com/Hopding/pdf-lib",
+      "homepage": "https://pdf-lib.js.org",
+      "description": "creates and modifies the PDF itself — signing, redaction and form filling",
+      "authors": [
+        "Andrew Dillon"
       ],
       "source": "node_modules"
     },

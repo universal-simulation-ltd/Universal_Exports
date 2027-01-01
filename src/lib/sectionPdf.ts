@@ -49,3 +49,26 @@ export async function downloadSectionPdf({ title, fields, colSpanFields = [], br
     projectName: branding?.projectName,
   });
 }
+
+/**
+ * The same file as downloadSectionPdf, handed back and not downloaded: the
+ * print pack (lib/printPack.ts) joins several of them into one.
+ */
+export async function buildSectionPdf({ title, fields, colSpanFields = [], branding, businessDoc }: SectionPdfInput): Promise<Blob> {
+  if (businessDoc) {
+    const { buildBusinessPdf } = await import("@/lib/businessPdf");
+    return (await buildBusinessPdf(businessDoc, english(title), branding?.logoDataUrl)).blob;
+  }
+  const { buildDocumentPdf } = await import("@/lib/documentPdf");
+  const built = await buildDocumentPdf({
+    title: english(title),
+    fields: fields.map(([label, value]) => [english(label), value]),
+    colSpanFields: colSpanFields.map(english),
+    from: branding?.from,
+    to: branding?.to,
+    logoDataUrl: branding?.logoDataUrl,
+    projectName: branding?.projectName,
+  });
+  URL.revokeObjectURL(built.url);
+  return built.blob;
+}

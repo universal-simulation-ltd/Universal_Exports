@@ -48,7 +48,7 @@ status lives in `docRequiredFields` (sidebar); the demo project
 
 - **Documents:** Estimate / Quote, Purchase Order, Invoice
 - **Shipment:** Shipment Details, Picking List, Delivery Note,
-  **Certificate of Origin (CoO)**, **Bill of Lading (BoL)**
+  **Certificate of Origin (CoO)**, **Bill of Lading (BoL)**, Certificates
 - **Payment:** Bank Details, Receipt, Credit Note, Letter of Credit
 - **Product / customs:** Products, Country of Origin, Tariffs & Customs
 
@@ -136,6 +136,51 @@ delivery note, receipt, credit note) and both said "coming soon" until now.
 - Deleting a project removes its attached files first (`removeProjectAttachments`).
 - The certificate of origin's own attachment is older and unchanged: it still
   keeps the file inside the form, up to 5 MB.
+
+## Spreadsheet out, print pack, quantity checks, certificates (2027-01-01)
+
+Four additions for the people a deal's paperwork goes to next (a freight
+forwarder, a customs agent, the border), all built in the browser, so they work
+signed out. None of them adds a step for the other party: the single signed
+agreement stays the one sign-off.
+
+- **Spreadsheet out** (`lib/spreadsheetOut.ts`, rows from `lib/lineItems.ts`):
+  Download CSV and Download Excel on Products and on the Picking List. English
+  headings and plain numbers, like the PDFs. The CSV has a byte order mark and
+  puts an apostrophe before text that starts `=`, `+`, `-` or `@`, because
+  product names come from pasted lists and other people's documents. The .xlsx
+  writer is the write half of Universal Invoices' `lib/xlsx.ts`, a second
+  copy: keep the two in step. Every line gets a row; one whose product is gone
+  reads "Unknown product".
+- **Print pack** (`lib/printPack.ts`): on the Export Agreement page, one PDF of
+  the documents you issue that have been started, in the sidebar's order
+  (`PACK_ORDER`). Each is built as its own Download PDF builds it
+  (`buildSectionPdf`) and the pages are joined with pdf-lib, loaded on the
+  first pack. A document the other side sends is recorded by reference only,
+  so it is not in the pack, and neither are attached files or the signed
+  agreement. The certificate of origin's and the bill of lading's rows live in
+  `cooPdfFields` / `bolPdfFields` in `MainContent.tsx`, shared by their locked
+  views and the pack.
+- **Quantity checks** (`quantityFindings` in `lib/lineItems.ts`): the quote,
+  invoice, picking list and delivery note all print from the one product list,
+  so their quantities cannot disagree and there is nothing to compare line by
+  line. The agreement's checklist warns about the two things that can go
+  wrong: a line whose product is no longer in the catalogue (it drops out of
+  the totals and every PDF without a word), and a picking list left part
+  ticked. `pickedItems` is keyed by the line's place, so ticks do not follow a
+  line that is moved.
+- **Certificates** (`lib/certificates.ts`, `components/ShipmentCertificates.tsx`):
+  a section under Shipment Details for the certificates somebody else issues
+  for this shipment (health, plant health, conformity, inspection, fumigation,
+  dangerous goods, insurance, licence, other). Each has its number, issuer,
+  date issued and valid-until date, and its file attached with the existing
+  Attach (doc id `certificate-<id>`, so deleting the project removes the files,
+  and removing a certificate removes its own). Kept in
+  `forms["certificates"].items` as JSON. Recorded ones are listed in the
+  agreement's Documents Provided, and the checklist warns when one has expired
+  or runs out before the expected arrival. The certificate of origin keeps its
+  own section. Certificates that belong to a product and not a shipment (CE and
+  the like) are not here: they want a place outside any project.
 
 ## Hosted backups — and the `pending` path that broke every one of them
 

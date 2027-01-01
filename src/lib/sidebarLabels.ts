@@ -21,6 +21,7 @@ const ITEM_LABELS: Record<string, MessageKey> = {
   "delivery-note": "sidebar.deliveryNote",
   "certificate-of-origin": "sidebar.certificateOfOrigin",
   "bill-of-lading": "sidebar.billOfLading",
+  "certificates": "sidebar.certificates",
   "bank-details": "sidebar.bankDetails",
   "receipt": "sidebar.receipt",
   "credit-note": "sidebar.creditNote",

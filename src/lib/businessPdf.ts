@@ -146,16 +146,22 @@ async function jpegOf(dataUrl: string): Promise<PdfImage | null> {
   }
 }
 
-/** Build the document through the shared renderer and download it. */
-export async function downloadBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<void> {
+/** Build the document through the shared renderer: the file and the name it is saved under. */
+export async function buildBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<{ blob: Blob; fileName: string }> {
   const { businessDocToPdf } = await import("@unisim/doc");
   const logo = logoDataUrl ? await jpegOf(logoDataUrl) : null;
   const { blob } = businessDocToPdf({ ...doc, issuer: { ...doc.issuer, logo } }, { producer: "Universal Exports" });
-  const url = URL.createObjectURL(blob);
   const safe = [title, doc.number].filter(Boolean).join(" ").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "document";
+  return { blob, fileName: `${safe}.pdf` };
+}
+
+/** Build the document through the shared renderer and download it. */
+export async function downloadBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<void> {
+  const { blob, fileName } = await buildBusinessPdf(doc, title, logoDataUrl);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${safe}.pdf`;
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();

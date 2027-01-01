@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { ArrowRight, ArrowLeft, FileCheck, Upload, Wand2, Save, UserPlus, Trash2, Pencil, Paperclip, X, Copy, ExternalLink, CheckCircle2, Check, AlertTriangle, Circle, Search, Landmark, FolderPlus, Sparkles, Undo2, Loader2, FileText, Award, Anchor } from "lucide-react";
+import { ArrowRight, ArrowLeft, FileCheck, Upload, Wand2, Save, UserPlus, Trash2, Pencil, Paperclip, X, Copy, ExternalLink, CheckCircle2, Check, AlertTriangle, Circle, Search, Landmark, FolderPlus, Sparkles, Undo2, Loader2, FileText, Award, Anchor, BadgeCheck, Download, FileSpreadsheet, Printer } from "lucide-react";
 import TooltipLabel from "@/components/TooltipLabel";
 import ProductDetails from "@/components/ProductDetails";
 import LcDateNotes from "@/components/LcDateNotes";
@@ -29,7 +29,12 @@ import ScrollFadeWrapper from "@/components/ScrollFadeWrapper";
 import { toBusinessDoc } from "@/lib/businessPdf";
 import { ProjectData, saveProject, createProjectId, deleteProject } from "@/lib/projectStore";
 import { removeProjectAttachments } from "@/lib/attachments";
-import { downloadSectionPdf } from "@/lib/sectionPdf";
+import { downloadSectionPdf, type SectionPdfInput } from "@/lib/sectionPdf";
+import { lineItems, parsePicked, quantityFindings } from "@/lib/lineItems";
+import { linesFile, saveBlob, sheetFileName } from "@/lib/spreadsheetOut";
+import { buildPrintPack, packDocIds, packFileName } from "@/lib/printPack";
+import { certificateEnglishName, certificateState, isRecorded, parseCertificates } from "@/lib/certificates";
+import ShipmentCertificates from "@/components/ShipmentCertificates";
 import { supabase } from "@/lib/supabase";
 import DocAttachments from "@/components/DocAttachments";
 import { CompanyDetails, loadYourDetails, saveYourDetails, loadContacts, saveContact, deleteContact, emptyDetails } from "@/lib/contactStore";
@@ -829,6 +834,116 @@ const MainContent = ({
   const noteAttachments = (names: string[]) => {
     if ((names[0] ?? "") !== field("attachedFileName")) onFieldChange("attachedFileName", names[0] ?? "");
   };
+
+  // The certificate of origin's and the bill of lading's rows, from whichever
+  // copy of the form is to hand: the open one, or the saved one for the print pack.
+  const cooPdfFields = (v: (k: string) => string): [MessageKey, string][] => [
+    ["cert.exporter", v("exporter") || trade.exporter.name],
+    ["cert.consignee", v("consignee") || trade.importer.name],
+    ["coo.country", v("countryOfOrigin") || cooData.countryOfOrigin || ""],
+    ["cert.number", v("referenceNo")],
+    ["doc.date", v("date")],
+    ["txn.placeOfIssue", v("placeOfIssue")],
+    ["cert.transport", v("transport")],
+    ["cert.goods", v("goodsDescription") || ship.goodsDescription || ""],
+    ["cert.declaration", v("declaration") || DEFAULT_COO_DECLARATION],
+  ];
+  const bolPdfFields = (v: (k: string) => string): [MessageKey, string][] => [
+    ["bol.shipper", v("shipper") || trade.exporter.name],
+    ["cert.consignee", v("consignee") || trade.importer.name],
+    ["bol.notify", v("notifyParty")],
+    ["bol.vessel", v("vessel") || ship.vesselFlight || ""],
+    ["bol.voyage", v("voyageNo")],
+    ["ship.portLoading", v("portOfLoading") || ship.portLoading || ""],
+    ["ship.portDischarge", v("portOfDischarge") || ship.portDischarge || ""],
+    ["bol.placeReceipt", v("placeOfReceipt")],
+    ["bol.placeDelivery", v("placeOfDelivery")],
+    ["bol.packages", v("numberOfPackages")],
+    ["bol.grossWeight", v("grossWeight")],
+    ["bol.measurement", v("measurement")],
+    ["bol.freightTerms", v("freightTerms")],
+    ["bol.number", v("referenceNo")],
+    ["doc.date", v("date")],
+    ["txn.placeOfIssue", v("placeOfIssue")],
+    ["bol.originals", v("numberOfOriginals")],
+    ["cert.goods", v("goodsDescription") || ship.goodsDescription || ""],
+  ];
+
+  // One saved document as its Download PDF builds it, for the print pack.
+  const packInputFor = (docId: string): SectionPdfInput => {
+    const saved = allForms[docId] ?? {};
+    const v = (k: string) => saved[k] || "";
+    if (docId === "certificate-of-origin") {
+      return { title: "cert.title", fields: cooPdfFields(v), colSpanFields: ["cert.transport", "cert.goods", "cert.declaration"], branding: tradeBranding };
+    }
+    if (docId === "bill-of-lading") {
+      return { title: "bol.title", fields: bolPdfFields(v), colSpanFields: ["cert.goods"], branding: tradeBranding };
+    }
+    if (docId === "picking-list") {
+      return { title: "sidebar.pickingList", fields: [["pick.pickedBy", v("pickedBy")], ["pick.datePicked", v("datePicked")]], branding: docBranding, businessDoc: businessDocFor("picking-list") };
+    }
+    const typed = Object.fromEntries(Object.entries(saved).filter(([, x]) => x?.trim()));
+    const shown = { ...shownFor(docId), ...typed };
+    return {
+      title: DOC_TITLE_KEYS[docId] ?? "sidebar.documents",
+      fields: [
+        ["doc.referenceNo", shown.referenceNo || ""],
+        ["doc.date", shown.date || preDate],
+        ["gdoc.issuedBy", shown.issuedBy || preFrom],
+        [counterpartyKey, shown.counterparty || preCounterparty],
+        ["doc.amount", shown.amount || preAmount],
+        ["doc.currency", shown.docCurrency || preCurrency || "GBP"],
+        ...(shown.notes ? [["common.notes", shown.notes] as [MessageKey, string]] : []),
+      ],
+      colSpanFields: ["common.notes"],
+      branding: docBranding,
+      businessDoc: businessDocFor(docId, shown),
+    };
+  };
+
+  // The print pack: the documents you issue that have been started, in the
+  // sidebar's order, as one PDF (lib/printPack.ts).
+  const packIds = packDocIds({
+    isReceived: (id) => isReceivedDoc(role, id),
+    started: (id) => lockedSections.has(id) || currentProject.savedSections.includes(id) || Object.values(allForms[id] ?? {}).some((x) => x?.trim()),
+  });
+  const [packing, setPacking] = useState(false);
+  const handlePrintPack = async () => {
+    if (packing || !packIds.length) return;
+    setPacking(true);
+    try {
+      const { blob } = await buildPrintPack(packIds.map(packInputFor));
+      saveBlob(blob, packFileName(projectName));
+    } catch (err) {
+      console.error("Print pack failed:", err);
+      toast.error(t("pack.failed"));
+    } finally {
+      setPacking(false);
+    }
+  };
+
+  // The deal's lines as a spreadsheet (lib/spreadsheetOut.ts), built in this browser.
+  const handleSheet = (what: "products" | "picking-list", format: "csv" | "xlsx") => {
+    try {
+      const items = lineItems(allForms["product-details"]?.productLines, catalogue);
+      const currency = (txn.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase();
+      const picked = what === "picking-list" ? parsePicked((selectedDoc === "picking-list" ? formData : allForms["picking-list"])?.pickedItems) : undefined;
+      saveBlob(linesFile({ items, currency, picked }, what, format), sheetFileName(projectName, what, format));
+    } catch (err) {
+      console.error("Spreadsheet failed:", err);
+      toast.error(t("sheet.failed"));
+    }
+  };
+  const sheetButtons = (what: "products" | "picking-list") => (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" onClick={() => handleSheet(what, "csv")}>
+        <Download className="mr-1.5 h-3.5 w-3.5" /> {t("sheet.csv")}
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => handleSheet(what, "xlsx")}>
+        <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> {t("sheet.excel")}
+      </Button>
+    </div>
+  );
 
   const handleContinueToRole = useCallback(async () => {
     // Refresh your details from storage
@@ -2481,6 +2596,51 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             checks.push({ label: t("agree.productTotalMatches"), status: "pass", details: money(prodTotal) });
           }
 
+          // 8. Quantities. Every document prints from the one list of products,
+          // so their quantities cannot disagree; what can go wrong is a line
+          // that has lost its product, and a picking list left part ticked.
+          const dealLines = lineItems(allForms["product-details"]?.productLines, catalogue);
+          const quantities = quantityFindings(dealLines, allForms["picking-list"]);
+          if (dealLines.length > 0) {
+            if (quantities.unmatched.length > 0) {
+              checks.push({
+                label: tp("agree.lineNoProduct", quantities.unmatched.length),
+                status: "warn",
+                details: tp("agree.lineNoProductDetail", quantities.unmatched.length, { lines: quantities.unmatched.join(", ") }),
+                links: [{ label: t("sidebar.products"), docId: "product-details" }],
+              });
+            } else {
+              checks.push({ label: t("agree.linesHaveProducts"), status: "pass", details: tf("agree.totalUnits", { count: quantities.totalUnits }) });
+            }
+          }
+          if (quantities.picking) {
+            const { picked, of } = quantities.picking;
+            checks.push(
+              picked < of
+                ? { label: t("agree.notAllPicked"), status: "warn", details: tf("agree.pickedDetail", { picked, count: of }), links: [{ label: t("sidebar.pickingList"), docId: "picking-list" }] }
+                : { label: t("agree.allPicked"), status: "pass", details: tf("agree.pickedDetail", { picked, count: of }) },
+            );
+          }
+
+          // 9. Certificates: none out of date, none running out before the goods arrive.
+          const shipmentCertificates = parseCertificates(allForms["certificates"]?.items).filter(isRecorded);
+          const certificateLink = [{ label: t("sidebar.certificates"), docId: "certificates" }];
+          let certificateProblems = 0;
+          for (const c of shipmentCertificates) {
+            const state = certificateState(c, preDate, ship.expectedArrival);
+            if (state === "ok") continue;
+            certificateProblems += 1;
+            const name = c.kind === "other" && c.name?.trim() ? c.name.trim() : t(`certs.kind.${c.kind}` as MessageKey);
+            checks.push(
+              state === "expired"
+                ? { label: tf("agree.certExpired", { name }), status: "warn", details: tf("agree.certExpiredDetail", { date: date(c.expires) }), links: certificateLink }
+                : { label: tf("agree.certBeforeArrival", { name }), status: "warn", details: tf("agree.certBeforeArrivalDetail", { expires: date(c.expires), arrival: date(ship.expectedArrival) }), links: certificateLink },
+            );
+          }
+          if (shipmentCertificates.some((c) => c.expires) && certificateProblems === 0) {
+            checks.push({ label: t("agree.certsInDate"), status: "pass" });
+          }
+
           const warnings = checks.filter((c) => c.status === "warn");
           const missing = checks.filter((c) => c.status === "missing");
           const passed = checks.filter((c) => c.status === "pass");
@@ -2562,7 +2722,10 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                 provided,
               };
             })
-            .filter((d) => d.provided);
+            .filter((d) => d.provided)
+            // The shipment's certificates, by their number and the day they were
+            // issued: listed with the other documents the agreement is signed on.
+            .concat(shipmentCertificates.map((c) => ({ docId: "certificates", label: certificateEnglishName(c), reference: c.reference, date: c.issued, value: "", provided: true })));
 
           // Pre-VAT goods value per product (summed across lines), so each
           // tariff line can show a computed duty / VAT cost.
@@ -2685,8 +2848,8 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                         </tr>
                       </thead>
                       <tbody>
-                        {providedDocuments.map((d) => (
-                          <tr key={d.label} className="border-t border-border">
+                        {providedDocuments.map((d, i) => (
+                          <tr key={`${d.docId}:${i}`} className="border-t border-border">
                             <td className="px-3 py-2 text-foreground">{DOC_TITLE_KEYS[d.docId] ? t(DOC_TITLE_KEYS[d.docId]) : d.label}</td>
                             <td className="px-3 py-2 text-muted-foreground">{d.reference || "-"}</td>
                             <td className="px-3 py-2 text-muted-foreground">{d.date ? date(d.date) : "-"}</td>
@@ -2724,6 +2887,22 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                   role: counterpartyLabel,
                 }}
               />
+
+              {/* The paperwork as one PDF, for the step that still wants paper. */}
+              <div className="max-w-lg space-y-2 border-t border-border pt-5">
+                <h3 className="text-sm font-semibold text-foreground">{t("pack.title")}</h3>
+                {packIds.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("pack.none")}</p>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">{packIds.map((id) => sidebarItemLabel(id, t)).join(" · ")}</p>
+                    <Button variant="outline" disabled={packing} onClick={() => void handlePrintPack()}>
+                      {packing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
+                      {tp("pack.download", packIds.length)}
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
           );
         })()
@@ -3072,11 +3251,13 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                 <Pencil className="mr-1.5 h-3.5 w-3.5" /> {t("lock.edit")}
               </Button>
             </div>
+            {sheetButtons("products")}
           </div>
         ) : (
         <div className="space-y-5">
           <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} extraCatalogue={productFormExtras} />
           {renderSectionButtons("product-details", t("save.products"))}
+          {lineItems(formData?.productLines, catalogue).length > 0 && sheetButtons("products")}
         </div>
         )
       ) : selectedDoc === "transaction" ? (
@@ -3277,7 +3458,10 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
         )
        ) : selectedDoc === "picking-list" ? (
          lockedSections.has("picking-list") ? (
-           <LockedSectionView title="sidebar.pickingList" fields={[["pick.pickedBy", field("pickedBy")], ["pick.datePicked", field("datePicked")]]} onEdit={() => onUnlockSection?.("picking-list")} branding={docBranding} businessDoc={businessDocFor("picking-list")} />
+           <div className="space-y-5">
+             <LockedSectionView title="sidebar.pickingList" fields={[["pick.pickedBy", field("pickedBy")], ["pick.datePicked", field("datePicked")]]} onEdit={() => onUnlockSection?.("picking-list")} branding={docBranding} businessDoc={businessDocFor("picking-list")} />
+             {sheetButtons("picking-list")}
+           </div>
          ) :
          (() => {
            const productLines = (() => {
@@ -3373,6 +3557,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                       </div>
                     </div>
                     {renderSectionButtons("picking-list", t("save.pickingList"))}
+                    {sheetButtons("picking-list")}
                  </>
                )}
              </div>
@@ -3382,17 +3567,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
          lockedSections.has("certificate-of-origin") ? (
            <LockedSectionView
              title="cert.title"
-             fields={[
-               ["cert.exporter", field("exporter") || trade.exporter.name],
-               ["cert.consignee", field("consignee") || trade.importer.name],
-               ["coo.country", field("countryOfOrigin") || cooData.countryOfOrigin || ""],
-               ["cert.number", field("referenceNo")],
-               ["doc.date", field("date")],
-               ["txn.placeOfIssue", field("placeOfIssue")],
-               ["cert.transport", field("transport")],
-               ["cert.goods", field("goodsDescription") || ship.goodsDescription || ""],
-               ["cert.declaration", field("declaration") || DEFAULT_COO_DECLARATION],
-             ]}
+             fields={cooPdfFields(field)}
              onEdit={() => onUnlockSection?.("certificate-of-origin")}
              colSpanFields={["cert.transport", "cert.goods", "cert.declaration"]}
              branding={tradeBranding}
@@ -3469,26 +3644,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
          lockedSections.has("bill-of-lading") ? (
            <LockedSectionView
              title="bol.title"
-             fields={[
-               ["bol.shipper", field("shipper") || trade.exporter.name],
-               ["cert.consignee", field("consignee") || trade.importer.name],
-               ["bol.notify", field("notifyParty")],
-               ["bol.vessel", field("vessel") || ship.vesselFlight || ""],
-               ["bol.voyage", field("voyageNo")],
-               ["ship.portLoading", field("portOfLoading") || ship.portLoading || ""],
-               ["ship.portDischarge", field("portOfDischarge") || ship.portDischarge || ""],
-               ["bol.placeReceipt", field("placeOfReceipt")],
-               ["bol.placeDelivery", field("placeOfDelivery")],
-               ["bol.packages", field("numberOfPackages")],
-               ["bol.grossWeight", field("grossWeight")],
-               ["bol.measurement", field("measurement")],
-               ["bol.freightTerms", field("freightTerms")],
-               ["bol.number", field("referenceNo")],
-               ["doc.date", field("date")],
-               ["txn.placeOfIssue", field("placeOfIssue")],
-               ["bol.originals", field("numberOfOriginals")],
-               ["cert.goods", field("goodsDescription") || ship.goodsDescription || ""],
-             ]}
+             fields={bolPdfFields(field)}
              onEdit={() => onUnlockSection?.("bill-of-lading")}
              colSpanFields={["cert.goods"]}
              branding={tradeBranding}
@@ -3606,6 +3762,32 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              {renderSectionButtons("bill-of-lading", t("save.billOfLading"))}
            </div>
          )
+       ) : selectedDoc === "certificates" ? (
+         <div className="space-y-5">
+           <div className="flex items-center gap-3">
+             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+               <BadgeCheck className="h-5 w-5" />
+               {t("sidebar.certificates")}
+             </h2>
+             {lockedSections.has("certificates") && <ValueChip tone="good" label={<CheckCircle2 aria-hidden="true" />}>{t("lock.sectionAccepted")}</ValueChip>}
+           </div>
+           <ShipmentCertificates
+             projectId={projectId}
+             items={field("items")}
+             onChange={(items) => onFieldChange("items", items)}
+             arrival={ship.expectedArrival}
+             locked={lockedSections.has("certificates")}
+           />
+           {lockedSections.has("certificates") ? (
+             <div className="flex gap-2 mt-2">
+               <Button variant="outline" size="sm" onClick={() => onUnlockSection?.("certificates")}>
+                 <Pencil className="mr-1.5 h-3.5 w-3.5" /> {t("lock.edit")}
+               </Button>
+             </div>
+           ) : (
+             renderSectionButtons("certificates", t("save.certificates"))
+           )}
+         </div>
        ) : selectedDoc === "bank-details" ? (
           <BankDetailsSection txnCurrency={txn.currency || "GBP"} locked={lockedSections.has("bank-details")} onLock={() => { onLockSection?.("bank-details"); }} onUnlock={() => onUnlockSection?.("bank-details")} isReEditing={editingSections.has("bank-details")} onCancelEdit={() => onCancelEdit?.("bank-details")} />
        ) : selectedDoc === "letter-of-credit" ? (

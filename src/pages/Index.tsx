@@ -524,7 +524,7 @@ const Index = () => {
       disabled.push("product-details", "coo");
     }
     if (!hasProductData) {
-      disabled.push("estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment", "customs");
+      disabled.push("estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "certificates", "shipment", "customs");
     }
     if (!hasDocsCreated) {
       disabled.push(...lockedDocs);
@@ -541,7 +541,7 @@ const Index = () => {
     const why: Record<string, string> = {};
     for (const id of disabledDocs) {
       if (!hasBasicData && (id === "product-details" || id === "coo")) why[id] = t("sidebar.needsTransaction");
-      else if (!hasProductData && ["estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "shipment", "customs"].includes(id)) why[id] = t("sidebar.needsProducts");
+      else if (!hasProductData && ["estimate-quote", "purchase-order", "invoice", "picking-list", "delivery-note", "certificate-of-origin", "bill-of-lading", "certificates", "shipment", "customs"].includes(id)) why[id] = t("sidebar.needsProducts");
       else if (!hasDocsCreated && lockedDocs.includes(id)) why[id] = t("sidebar.needsInvoiceOrPo");
       else if (!hasAnyDocFilled && id === "eboxy") why[id] = t("sidebar.needsDocument");
     }
