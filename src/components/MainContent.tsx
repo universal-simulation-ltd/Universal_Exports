@@ -82,6 +82,8 @@ interface MainContentProps {
   lockedSections?: Set<string>;
   onLockSection?: (sectionId: string) => void;
   onUnlockSection?: (sectionId: string) => void;
+  /** The files of a locked received document changed: their names now. */
+  onReceivedFilesChange?: (sectionId: string, names: string[]) => void;
   editingSections?: Set<string>;
   onCancelEdit?: (sectionId: string) => void;
   demoParties?: { yourDetails: CompanyDetails; otherParty: CompanyDetails } | null;
@@ -509,6 +511,7 @@ const MainContent = ({
   lockedSections = new Set(),
   onLockSection,
   onUnlockSection,
+  onReceivedFilesChange,
   editingSections = new Set(),
   onCancelEdit,
   demoParties,
@@ -3925,6 +3928,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
               projectId={projectId}
               docId={selectedDoc!}
               label={t("gdoc.attach")}
+              onChange={isReceivedDoc(role, selectedDoc!) ? (names) => onReceivedFilesChange?.(selectedDoc!, names) : undefined}
               className="border-t border-border pt-5 max-w-md"
             />
             </div>

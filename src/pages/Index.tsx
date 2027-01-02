@@ -15,6 +15,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { loadYourDetails, saveYourDetails, type CompanyDetails } from "@/lib/contactStore";
 import type { CatalogueProduct } from "@/lib/productCatalogueStore";
+import { receivedDocRecorded } from "@/lib/docRoles";
 import { projectFromHandoff, takeHandoff } from "@/lib/invoicesHandoff";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -307,6 +308,26 @@ const Index = () => {
       setEboxyGenerated(false);
     }
   }, [eboxyGenerated, t]);
+
+  // A locked document from the other side, whose files were added to or removed.
+  // The change to the files is already stored, so what the project says about
+  // them is stored with it (and nothing else that is being typed). With its last
+  // file gone and no number and date, the document is no longer recorded: it
+  // opens again, unlocked.
+  const handleReceivedFilesChange = useCallback((sectionId: string, names: string[]) => {
+    const withName = (all: ProjectData["forms"]) => ({ ...all, [sectionId]: { ...all[sectionId], attachedFileName: names[0] ?? "" } });
+    const unlock = !receivedDocRecorded(withName(forms)[sectionId]);
+    const without = (locks: Set<string>) => (unlock ? new Set([...locks].filter((id) => id !== sectionId)) : locks);
+    setForms(withName);
+    setSavedForms(withName);
+    setSavedLocks(without);
+    setLockedSections(without);
+    const stored = savedProjects.find((p) => p.id === projectId);
+    if (!stored) return;
+    void saveProject({ ...stored, forms: withName(savedForms), lockedSections: [...without(savedLocks)] })
+      .catch(() => false)
+      .then((ok) => (ok ? refreshSavedProjects() : void toast.error(t("toast.saveFailed"))));
+  }, [forms, savedForms, savedLocks, savedProjects, projectId, refreshSavedProjects, t]);
 
   const handleCancelEdit = useCallback((sectionId: string) => {
     setForms((prev) => ({ ...prev, [sectionId]: { ...(savedForms[sectionId] || {}) } }));
@@ -638,6 +659,7 @@ const Index = () => {
           lockedSections={lockedSections}
           onLockSection={handleLockSection}
           onUnlockSection={handleUnlockSection}
+          onReceivedFilesChange={handleReceivedFilesChange}
           editingSections={editingSections}
           onCancelEdit={handleCancelEdit}
           demoParties={demoParties}

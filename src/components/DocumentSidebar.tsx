@@ -30,7 +30,7 @@ import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import BrandFooter from "@/components/BrandFooter";
-import { isReceivedDoc } from "@/lib/docRoles";
+import { isReceivedDoc, receivedDocRecorded } from "@/lib/docRoles";
 
 interface DocumentSidebarProps {
   selected: string | null;
@@ -93,7 +93,7 @@ function getDocStatus(formData: Record<string, string> | undefined, docId: strin
   // A document the other side sent: which one it is, and its date.
   if (isReceivedDoc(role, docId)) {
     const has = (key: string) => !!formData[key]?.trim();
-    if ((has("referenceNo") && has("date")) || has("attachedFileName")) return "complete";
+    if (receivedDocRecorded(formData)) return "complete";
     return has("referenceNo") || has("date") || has("amount") || has("notes") || savedSections?.has(docId) ? "partial" : "none";
   }
 

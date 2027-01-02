@@ -10,6 +10,12 @@ export function isReceivedDoc(role: string, docId: string): boolean {
   return false;
 }
 
+/** A received document is recorded once its number and date are in, or a file is attached. */
+export function receivedDocRecorded(form: Record<string, string> | undefined): boolean {
+  const has = (key: string) => !!form?.[key]?.trim();
+  return (has("referenceNo") && has("date")) || has("attachedFileName");
+}
+
 /** The two companies by what they do in the deal. With no role, you are the exporter, as before. */
 export function tradeParties<T>(role: string, you: T, them: T): { exporter: T; importer: T } {
   return role === "buyer" ? { exporter: them, importer: you } : { exporter: you, importer: them };

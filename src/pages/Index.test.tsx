@@ -53,6 +53,7 @@ vi.mock("@/components/MainContent", () => ({
     onLockSection: (id: string) => void;
     onUnlockSection: (id: string) => void;
     onCancelEdit: (id: string) => void;
+    onReceivedFilesChange: (id: string, names: string[]) => void;
     onStart: () => void;
     onAccept: () => void;
     editingSections: Set<string>;
@@ -72,6 +73,8 @@ vi.mock("@/components/MainContent", () => ({
       <button onClick={() => p.onLockSection("invoice")}>accept invoice</button>
       <button onClick={() => p.onUnlockSection("invoice")}>edit invoice</button>
       <button onClick={() => p.onCancelEdit("invoice")}>cancel invoice</button>
+      <button onClick={() => p.onReceivedFilesChange("invoice", [])}>remove last file</button>
+      <button onClick={() => p.onReceivedFilesChange("invoice", ["scan.pdf"])}>attach a file</button>
       <button onClick={p.onStart}>start</button>
       <button onClick={p.onAccept}>accept overview</button>
       <button onClick={() => p.onCancelEdit("project-overview")}>cancel overview</button>
@@ -111,6 +114,43 @@ beforeEach(async () => {
 });
 
 const storageFull = () => vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+
+describe("a locked document from the other side", () => {
+  const locked = async (invoice: Record<string, string>) => {
+    await saveProject({
+      id: "p1", name: "Coffee", createdAt: "2026-01-01T00:00:00Z", role: "buyer",
+      forms: { transaction: { drawer: "Acme" }, invoice },
+      lockedSections: ["transaction", "invoice"], savedSections: ["transaction", "invoice"], eboxyGenerated: false,
+    });
+    await openProject();
+    press("open invoice");
+    expect(shown("locked")).toBe("transaction,invoice");
+  };
+
+  it("unlocks when its only file is removed, here and in the stored project", async () => {
+    await locked({ attachedFileName: "scan.pdf" });
+    press("remove last file");
+    expect(shown("locked")).toBe("transaction");
+    await waitFor(async () => expect((await loadProjects())![0].lockedSections).toEqual(["transaction"]));
+    expect((await loadProjects())![0].forms.invoice.attachedFileName).toBe("");
+    expect(guard.work!.unsaved).toBe(false);
+  });
+
+  it("stays locked without a file while it has its number and date", async () => {
+    await locked({ attachedFileName: "scan.pdf", referenceNo: "INV-1", date: "2026-01-01" });
+    press("remove last file");
+    await waitFor(async () => expect((await loadProjects())![0].forms.invoice.attachedFileName).toBe(""));
+    expect(shown("locked")).toBe("transaction,invoice");
+    expect((await loadProjects())![0].lockedSections).toEqual(["transaction", "invoice"]);
+  });
+
+  it("keeps the name of a file added while it is locked", async () => {
+    await locked({ referenceNo: "INV-1", date: "2026-01-01" });
+    press("attach a file");
+    await waitFor(async () => expect((await loadProjects())![0].forms.invoice.attachedFileName).toBe("scan.pdf"));
+    expect(shown("locked")).toBe("transaction,invoice");
+  });
+});
 
 describe("a section's saved mark", () => {
 
