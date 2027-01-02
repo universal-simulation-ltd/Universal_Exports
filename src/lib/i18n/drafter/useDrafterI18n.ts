@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useI18n, type MessageKey } from "../index";
 import { fill } from "../format";
+import { currencyDecimals } from "@/lib/currency";
 import { formatAmount, formatCount, formatIsoDate, formatShortDate, isSingular } from "./format";
 
 /** The base of a plural pair: "bank.set" for "bank.set.one" / "bank.set.other". */
@@ -13,7 +14,8 @@ type PluralBase = {
  *
  *   tf(key, vars)        — the string with `{slots}` filled
  *   tp(base, n, vars)    — the right half of a `.one` / `.other` pair, `{count}` filled
- *   money(n)             — a two-decimal amount in the app's language
+ *   money(n, currency)   — an amount in the app's language: two decimals, none in yen
+ *   price(n, currency)   — a price for one: as money, but a part of a yen still shows
  *   date(value)          — a `YYYY-MM-DD` value shown in the app's language
  *   shortDate(value)     — a Date / timestamp shown in the app's language
  */
@@ -32,7 +34,8 @@ export function useDrafterI18n() {
       lang,
       tf,
       tp,
-      money: (n: number) => formatAmount(lang, n),
+      money: (n: number, currency?: string) => formatAmount(lang, n, currency),
+      price: (n: number, currency?: string) => (currencyDecimals(currency) === 0 ? formatCount(lang, n) : formatAmount(lang, n)),
       date: (value: string) => formatIsoDate(lang, value),
       shortDate: (value: Date | string) => formatShortDate(lang, value),
     };

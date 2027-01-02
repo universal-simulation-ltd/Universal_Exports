@@ -29,7 +29,7 @@ describe("parseProducts", () => {
 
 describe("readNumber", () => {
   it("reads both ways of writing thousands and decimals", () => {
-    expect(["1,234.50", "1.234,50", "£4", "12 %", "1,200", "6,5", "1.234.567"].map(readNumber)).toEqual([1234.5, 1234.5, 4, 12, 1200, 6.5, 1234567]);
+    expect(["1,234.50", "1.234,50", "£4", "12 %", "1,200", "6,5", "1.234.567"].map((s) => readNumber(s))).toEqual([1234.5, 1234.5, 4, 12, 1200, 6.5, 1234567]);
     expect(readNumber("lots")).toBeNaN();
   });
 });

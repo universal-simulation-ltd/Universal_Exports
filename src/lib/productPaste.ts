@@ -1,4 +1,5 @@
 /** Products pasted from a spreadsheet, or read from a CSV file. */
+import { currencyDecimals } from "./currency";
 
 export interface PastedProduct {
   name: string;
@@ -30,8 +31,11 @@ const plainHeading = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").to
 const columnOf = (cell: string): Column | undefined =>
   (Object.keys(HEADINGS) as Column[]).find((c) => HEADINGS[c].includes(plainHeading(cell)));
 
-/** "1,234.50", "1.234,50", "£4", "12 %". NaN when there is no number in it. */
-export function readNumber(text: string): number {
+/**
+ * "1,234.50", "1.234,50", "£4", "12 %". NaN when there is no number in it.
+ * `whole` is for a price in yen: with no decimals to write, "1.500" is fifteen hundred.
+ */
+export function readNumber(text: string, whole = false): number {
   let s = text.replace(/[^\d.,-]/g, "");
   const comma = s.lastIndexOf(",");
   const dot = s.lastIndexOf(".");
@@ -40,7 +44,7 @@ export function readNumber(text: string): number {
   } else if (comma >= 0) {
     // Alone, a comma before exactly three digits groups thousands.
     s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
-  } else if ((s.match(/\./g) ?? []).length > 1) {
+  } else if ((s.match(/\./g) ?? []).length > 1 || (whole && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s))) {
     s = s.replace(/\./g, "");
   }
   return s ? Number(s) : NaN;
@@ -74,7 +78,7 @@ export interface PasteResult {
   skipped: number[];
 }
 
-export function parseProducts(text: string): PasteResult {
+export function parseProducts(text: string, currency?: string): PasteResult {
   const rows = cells(text.replace(/^\uFEFF/, ""));
   const heading = (rows[0] ?? []).map(columnOf);
   const hasHeading = heading.includes("name") && heading.filter(Boolean).length >= Math.min(2, rows[0].length);
@@ -84,9 +88,9 @@ export function parseProducts(text: string): PasteResult {
   rows.forEach((row, i) => {
     if (hasHeading && i === 0) return;
     const at = (c: Column) => row[columns.indexOf(c)] ?? "";
-    const amount = (c: Column, empty: number) => (at(c) ? readNumber(at(c)) : empty);
+    const amount = (c: Column, empty: number, whole = false) => (at(c) ? readNumber(at(c), whole) : empty);
     const units = amount("units", 1);
-    const unitPrice = amount("unitPrice", 0);
+    const unitPrice = amount("unitPrice", 0, currencyDecimals(currency) === 0);
     const vatPercent = amount("vatPercent", 0);
     if (!at("name") || ![units, unitPrice, vatPercent].every((n) => Number.isFinite(n) && n >= 0)) {
       skipped.push(i + 1);

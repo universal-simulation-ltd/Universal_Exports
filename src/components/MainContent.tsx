@@ -30,7 +30,8 @@ import { toBusinessDoc } from "@/lib/businessPdf";
 import { ProjectData, saveProject, createProjectId, deleteProject } from "@/lib/projectStore";
 import { removeProjectAttachments } from "@/lib/attachments";
 import { downloadSectionPdf, type SectionPdfInput } from "@/lib/sectionPdf";
-import { lineItems, parsePicked, quantityFindings } from "@/lib/lineItems";
+import { dealTotals, lineItems, parseLines, parsePicked, quantityFindings } from "@/lib/lineItems";
+import { plainAmount, plainPrice } from "@/lib/currency";
 import { linesFile, saveBlob, sheetFileName } from "@/lib/spreadsheetOut";
 import { buildPrintPack, packDocIds, packFileName } from "@/lib/printPack";
 import { certificateEnglishName, certificateState, isRecorded, parseCertificates } from "@/lib/certificates";
@@ -144,30 +145,6 @@ const IMPORT_CHECKS: { key: string; label: MessageKey }[] = [
   { key: "importSafety", label: "compl.importSafety" },
   { key: "importPhyto", label: "compl.importPhyto" },
 ];
-
-function getProductTotals(allForms: Record<string, Record<string, string>>, catalogue: import("@/lib/productCatalogueStore").CatalogueProduct[]) {
-  try {
-    const raw = allForms["product-details"]?.productLines;
-    if (!raw) return { totalBeforeTax: 0, totalTax: 0, totalIncTax: 0 };
-    const lines = JSON.parse(raw) as { catalogueId: string; units: string; discount: string; discountAmount?: string }[];
-    let totalBeforeTax = 0;
-    let totalTax = 0;
-    for (const l of lines) {
-      const product = catalogue.find((p) => p.id === l.catalogueId);
-      if (!product) continue;
-      const units = parseFloat(l.units) || 0;
-      const discount = parseFloat(l.discount) || 0;
-      const fixedDiscount = parseFloat(l.discountAmount || "0") || 0;
-      const sub = product.unitPrice * units;
-      const discounted = Math.max(0, sub - sub * (discount / 100) - fixedDiscount);
-      totalBeforeTax += discounted;
-      totalTax += discounted * (product.vatPercent / 100);
-    }
-    return { totalBeforeTax, totalTax, totalIncTax: totalBeforeTax + totalTax };
-  } catch {
-    return { totalBeforeTax: 0, totalTax: 0, totalIncTax: 0 };
-  }
-}
 
 const emptyCompany = emptyDetails;
 
@@ -713,12 +690,14 @@ const MainContent = ({
       shipped={shippedOn}
     />
   );
-  const productTotals = useMemo(() => getProductTotals(allForms, catalogue), [allForms, catalogue]);
+  // What the products are priced in: the transaction's currency, else the invoice's.
+  const dealCurrency = (txn.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase();
+  const productTotals = useMemo(() => dealTotals(allForms["product-details"]?.productLines, catalogue, dealCurrency), [allForms, catalogue, dealCurrency]);
 
   const preDate = new Date().toISOString().split("T")[0];
   const preFrom = yourDetails.registeredName || "";
   const preCounterparty = otherParty.registeredName || (role === "seller" ? txn.drawee : role === "buyer" ? txn.drawer : (txn.drawee || txn.drawer || ""));
-  const preAmount = productTotals.totalIncTax > 0 ? productTotals.totalIncTax.toFixed(2) : txn.billAmount || "";
+  const preAmount = productTotals.totalIncTax > 0 ? plainAmount(productTotals.totalIncTax, dealCurrency) : txn.billAmount || "";
   const preCurrency = txn.currency || "";
   // The seller ships and the buyer receives, whichever of them you are.
   const trade = tradeParties(role, { name: preFrom, country: yourDetails.country }, { name: preCounterparty, country: otherParty.country });
@@ -928,8 +907,8 @@ const MainContent = ({
   // The deal's lines as a spreadsheet (lib/spreadsheetOut.ts), built in this browser.
   const handleSheet = (what: "products" | "picking-list", format: "csv" | "xlsx") => {
     try {
-      const items = lineItems(allForms["product-details"]?.productLines, catalogue);
-      const currency = (txn.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase();
+      const currency = dealCurrency;
+      const items = lineItems(allForms["product-details"]?.productLines, catalogue, currency);
       const picked = what === "picking-list" ? parsePicked((selectedDoc === "picking-list" ? formData : allForms["picking-list"])?.pickedItems) : undefined;
       saveBlob(linesFile({ items, currency, picked }, what, format), sheetFileName(projectName, what, format));
     } catch (err) {
@@ -2365,7 +2344,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                     inputMode="decimal"
                     value={potTotal}
                     onChange={(e) => setPotTotal(e.target.value)}
-                    placeholder="0.00"
+                    placeholder={plainAmount(0, dealCurrency)}
                     className="bg-secondary/50"
                   />
                 </div>
@@ -2433,7 +2412,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             invoice: t("sidebar.invoice"),
             deliveryNote: t("sidebar.deliveryNote"),
           };
-          const num = (s: string) => money(parseFloat(s));
+          const num = (s: string) => money(parseFloat(s), dealCurrency);
 
           // 1. Amount consistency across estimate, PO, invoice, transaction
           const amountSources: { label: string; docId: string; value: string }[] = [
@@ -2447,7 +2426,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             const amounts = amountSources.map((s) => parseFloat(s.value));
             const allMatch = amounts.every((a) => a === amounts[0]);
             if (allMatch) {
-              checks.push({ label: t("agree.amountsMatch"), status: "pass", details: tf("agree.amountsMatchDetail", { count: amountSources.length, amount: money(amounts[0]) }) });
+              checks.push({ label: t("agree.amountsMatch"), status: "pass", details: tf("agree.amountsMatchDetail", { count: amountSources.length, amount: money(amounts[0], dealCurrency) }) });
             } else {
               checks.push({
                 label: t("agree.amountMismatch"),
@@ -2589,14 +2568,14 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             checks.push({
               label: t("agree.productTotalMismatch"),
               status: "warn",
-              details: tf("agree.productTotalDetail", { products: money(prodTotal), transaction: money(txnAmount) }),
+              details: tf("agree.productTotalDetail", { products: money(prodTotal, dealCurrency), transaction: money(txnAmount, dealCurrency) }),
               links: [
                 { label: t("sidebar.products"), docId: "product-details" },
                 { label: L.transaction, docId: "transaction" },
               ],
             });
           } else if (prodTotal > 0 && txnAmount > 0) {
-            checks.push({ label: t("agree.productTotalMatches"), status: "pass", details: money(prodTotal) });
+            checks.push({ label: t("agree.productTotalMatches"), status: "pass", details: money(prodTotal, dealCurrency) });
           }
 
           // 8. Quantities. Every document prints from the one list of products,
@@ -2657,7 +2636,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           ).toUpperCase();
           const agreementAmount =
             val("transaction", "billAmount") ||
-            (productTotals.totalIncTax > 0 ? productTotals.totalIncTax.toFixed(2) : "");
+            (productTotals.totalIncTax > 0 ? plainAmount(productTotals.totalIncTax, dealCurrency) : "");
           const agreementCounterparty =
             val("invoice", "counterparty") ||
             val("purchase-order", "counterparty") ||
@@ -2672,30 +2651,14 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             { label: "Port of Discharge", value: val("shipment", "portDischarge") },
             { label: "Country of Origin", value: val("coo", "countryOfOrigin") },
           ];
-          const agreementProducts: { name: string; units: string; unitPrice: string; total: string }[] = (() => {
-            try {
-              const raw = allForms["product-details"]?.productLines;
-              if (!raw) return [];
-              const lines = JSON.parse(raw) as { catalogueId: string; units: string; discount: string; discountAmount?: string }[];
-              return lines.map((l) => {
-                const product = catalogue.find((p) => p.id === l.catalogueId);
-                const units = parseFloat(l.units) || 0;
-                let unitPrice = "";
-                let total = "";
-                if (product) {
-                  const discount = parseFloat(l.discount) || 0;
-                  const fixed = parseFloat(l.discountAmount || "0") || 0;
-                  const sub = product.unitPrice * units;
-                  const discounted = Math.max(0, sub - sub * (discount / 100) - fixed);
-                  unitPrice = product.unitPrice.toFixed(2);
-                  total = (discounted + discounted * (product.vatPercent / 100)).toFixed(2);
-                }
-                return { name: product?.name || "Product", units: String(l.units || ""), unitPrice, total };
-              });
-            } catch {
-              return [];
-            }
-          })();
+          const rawLines = allForms["product-details"]?.productLines;
+          const stored = parseLines(rawLines);
+          const agreementProducts: { name: string; units: string; unitPrice: string; total: string }[] = lineItems(rawLines, catalogue, dealCurrency).map((l, i) => ({
+            name: l.name || "Product",
+            units: String(stored[i].units || ""),
+            unitPrice: l.matched ? plainPrice(l.unitPrice, dealCurrency) : "",
+            total: l.matched ? plainAmount(l.total, dealCurrency) : "",
+          }));
           // Which source documents have been provided, with their reference
           // number, date and value (where applicable). Surfaced on screen and
           // baked into the generated agreement PDF.
@@ -2976,7 +2939,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                 products={allForms["product-details"] ?? {}}
                 catalogue={catalogue}
                 rules={(() => { try { return JSON.parse(field("appliedRules")) as AppliedRule[]; } catch { return []; } })()}
-                currency={(txn.currency || allForms["invoice"]?.docCurrency || "GBP").toUpperCase()}
+                currency={dealCurrency}
                 incoterm={ship.incoterms || txn.incoterms || ""}
                 values={formData}
               />
@@ -3199,22 +3162,15 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
             <div className="overflow-x-auto">
               {(() => {
                 // Currency + line totals match the figures used on every other
-                // document (same maths as getProductTotals / the agreement PDF).
+                // document (lineItems and dealTotals, lib/lineItems.ts).
                 const curr = (allForms["transaction"]?.currency || allForms["invoice"]?.docCurrency || "").toUpperCase();
-                const withCurr = (n: number) => `${curr} ${money(n)}`.trim();
-                let lines: { catalogueId: string; units: string; discount?: string; discountAmount?: string }[] = [];
-                try { lines = JSON.parse(allForms["product-details"]?.["productLines"] || "[]"); } catch { lines = []; }
+                const withCurr = (n: number) => `${curr} ${money(n, dealCurrency)}`.trim();
                 const effectiveCatalogue = demoParties
                   ? [...DEMO_CATALOGUE, ...catalogue.filter(p => !p.id.startsWith("demo-"))]
                   : catalogue;
-                const lineTotal = (line: { catalogueId: string; units: string; discount?: string; discountAmount?: string }, product: { unitPrice: number; vatPercent: number }) => {
-                  const units = parseFloat(line.units) || 0;
-                  const discount = parseFloat(line.discount || "0") || 0;
-                  const fixed = parseFloat(line.discountAmount || "0") || 0;
-                  const sub = product.unitPrice * units;
-                  const discounted = Math.max(0, sub - sub * (discount / 100) - fixed);
-                  return discounted + discounted * (product.vatPercent / 100);
-                };
+                const raw = allForms["product-details"]?.productLines;
+                const typed = parseLines(raw);
+                const items = lineItems(raw, effectiveCatalogue, dealCurrency);
                 return (
                   <table className="w-full text-sm">
                     <thead>
@@ -3226,15 +3182,14 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                       </tr>
                     </thead>
                     <tbody>
-                      {lines.map((line, i) => {
-                        const product = effectiveCatalogue.find((p) => p.id === line.catalogueId);
-                        if (!product) return null;
+                      {items.map((line) => {
+                        if (!line.matched) return null;
                         return (
-                          <tr key={i} className="border-b border-border/50 last:border-0">
-                            <td className="py-2 pr-4 font-medium text-foreground">{product.name}</td>
-                            <td className="py-2 pr-4 text-muted-foreground font-mono text-xs">{product.hsCode || "-"}</td>
-                            <td className="py-2 pr-4 text-right text-foreground">{line.units}</td>
-                            <td className="py-2 text-right text-foreground">{withCurr(lineTotal(line, product))}</td>
+                          <tr key={line.position} className="border-b border-border/50 last:border-0">
+                            <td className="py-2 pr-4 font-medium text-foreground">{line.name}</td>
+                            <td className="py-2 pr-4 text-muted-foreground font-mono text-xs">{line.hsCode || "-"}</td>
+                            <td className="py-2 pr-4 text-right text-foreground">{typed[line.position - 1].units}</td>
+                            <td className="py-2 text-right text-foreground">{withCurr(line.total)}</td>
                           </tr>
                         );
                       })}
@@ -3258,7 +3213,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
           </div>
         ) : (
         <div className="space-y-5">
-          <ProductDetails formData={formData || {}} onFieldChange={onFieldChange} extraCatalogue={productFormExtras} />
+          <ProductDetails currency={dealCurrency} formData={formData || {}} onFieldChange={onFieldChange} extraCatalogue={productFormExtras} />
           {renderSectionButtons("product-details", t("save.products"))}
           {lineItems(formData?.productLines, catalogue).length > 0 && sheetButtons("products")}
         </div>
@@ -3524,13 +3479,13 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                            return (
                              <tr key={idx} className="border-b border-border last:border-0 hover:bg-secondary/20 transition-colors">
                                <td className="px-4 py-3">
-                                 <p className="font-medium text-foreground">{catalogueDisplayTitle(product)}</p>
+                                 <p className="font-medium text-foreground">{catalogueDisplayTitle(product, dealCurrency)}</p>
                                  {product.code && <p className="text-xs text-muted-foreground">{product.code}</p>}
                                </td>
                                <td className="px-4 py-3 text-right text-foreground">{line.units}</td>
                                <td className="px-4 py-3 text-center">
                                  <Checkbox
-                                   aria-label={`${t("pick.picked")}: ${catalogueDisplayTitle(product)}`}
+                                   aria-label={`${t("pick.picked")}: ${catalogueDisplayTitle(product, dealCurrency)}`}
                                    checked={!!pickedMap[idx]}
                                    onCheckedChange={(checked) => {
                                      const updated = { ...pickedMap, [idx]: !!checked };
@@ -3832,7 +3787,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
              </div>
              <div>
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("lc.amount")}</label>
-               <Input type="number" placeholder="0.00" className="bg-secondary/50" value={field("lcAmount")} onChange={set("lcAmount")} />
+               <Input type="number" placeholder={plainAmount(0, field("lcCurrency") || dealCurrency)} className="bg-secondary/50" value={field("lcAmount")} onChange={set("lcAmount")} />
              </div>
              <div>
                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.currency")}</label>
@@ -3967,7 +3922,7 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                       </div>
                       <div>
                         <label className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.amount")}</label>
-                        <Input type="number" placeholder="0.00" className="bg-secondary/50" value={docField("amount", preAmount)} onChange={set("amount")} />
+                        <Input type="number" placeholder={plainAmount(0, field("docCurrency") || dealCurrency)} className="bg-secondary/50" value={docField("amount", preAmount)} onChange={set("amount")} />
                       </div>
                       <div>
                          <label className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.currency")}</label>
@@ -4000,9 +3955,9 @@ const BankDetailsSection = ({ txnCurrency, locked, onLock, onUnlock, isReEditing
                       </div>
                       <div>
                         <label htmlFor={`${foldId}-amount`} className="text-sm font-medium text-foreground mb-1.5 block">{t("doc.amount")}</label>
-                        <Input id={`${foldId}-amount`} type="number" placeholder="0.00" className="bg-secondary/50" value={field("amount")} onChange={set("amount")} />
+                        <Input id={`${foldId}-amount`} type="number" placeholder={plainAmount(0, field("docCurrency") || dealCurrency)} className="bg-secondary/50" value={field("amount")} onChange={set("amount")} />
                         {productTotals.totalIncTax > 0 && (
-                          <p className="text-xs text-muted-foreground mt-1">{tf("gdoc.orderTotal", { amount: `${preCurrency} ${money(productTotals.totalIncTax)}`.trim() })}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{tf("gdoc.orderTotal", { amount: `${preCurrency} ${money(productTotals.totalIncTax, dealCurrency)}`.trim() })}</p>
                         )}
                       </div>
                       <div>

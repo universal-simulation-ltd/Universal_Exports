@@ -45,7 +45,7 @@ describe("toBusinessDoc", () => {
 
   it("falls back to the rows with no products, or a currency the renderer can't print", () => {
     expect(toBusinessDoc({ ...base, docId: "invoice", productLines: "[]" })).toBeNull();
-    expect(toBusinessDoc({ ...base, docId: "invoice", fields: { ...base.fields, docCurrency: "JPY" } })).toBeNull();
+    expect(toBusinessDoc({ ...base, docId: "invoice", fields: { ...base.fields, docCurrency: "KRW" } })).toBeNull();
     expect(toBusinessDoc({ ...base, docId: "invoice", fields: { referenceNo: "X" }, fallbackCurrency: "EUR" })?.currency).toBe("EUR");
   });
 

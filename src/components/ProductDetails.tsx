@@ -22,6 +22,8 @@ import ProductPaste from "@/components/ProductPaste";
 import type { PastedProduct } from "@/lib/productPaste";
 import { ownProducts } from "@/lib/invoicesHandoff";
 import { toast } from "sonner";
+import { plainAmount, wholeIn } from "@/lib/currency";
+import { dealTotals } from "@/lib/lineItems";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
 
 interface LineItem {
@@ -36,6 +38,8 @@ const emptyLine = (): LineItem => ({ catalogueId: "", units: "", discount: "", d
 interface ProductDetailsProps {
   formData: Record<string, string>;
   onFieldChange: (field: string, value: string) => void;
+  /** The deal's, which every price and total here is in. */
+  currency: string;
   extraCatalogue?: CatalogueProduct[];
 }
 
@@ -47,7 +51,7 @@ function parseLines(formData: Record<string, string>): LineItem[] {
   return [];
 }
 
-const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDetailsProps) => {
+const ProductDetails = ({ formData, onFieldChange, currency, extraCatalogue }: ProductDetailsProps) => {
   const { t, tf, tp, money } = useDrafterI18n();
   const [catalogueBase, setCatalogueBase] = useState<CatalogueProduct[]>([]);
 
@@ -177,22 +181,17 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
   };
 
   const lineSubtotal = (line: LineItem) => {
-    return Math.max(0, lineGross(line) - lineDiscountAmount(line));
+    return wholeIn(Math.max(0, lineGross(line) - lineDiscountAmount(line)), currency);
   };
 
-  const lineVat = (line: LineItem) => {
-    const product = getProduct(line.catalogueId);
-    if (!product) return 0;
-    return lineSubtotal(line) * (product.vatPercent / 100);
-  };
-
-  const totalBeforeTax = lines.reduce((s, l) => s + lineSubtotal(l), 0);
+  const { totalBeforeTax, totalTax: linesTax } = dealTotals(formData["productLines"], catalogue, currency);
   const globalDiscount = parseFloat(formData["globalDiscount"] || "") || 0;
   const totalAfterDiscount = Math.max(0, totalBeforeTax - globalDiscount);
-  const totalTax = lines.reduce((s, l) => s + lineVat(l), 0) * (totalBeforeTax > 0 ? totalAfterDiscount / totalBeforeTax : 1);
+  const totalTax = wholeIn(linesTax * (totalBeforeTax > 0 ? totalAfterDiscount / totalBeforeTax : 1), currency);
   const globalShipping = parseFloat(formData["globalShipping"] || "") || 0;
   const totalIncTax = totalAfterDiscount + totalTax + globalShipping;
-  const fmt = money;
+  const fmt = (n: number) => money(n, currency);
+  const zero = plainAmount(0, currency);
 
   return (
     <div className="space-y-6">
@@ -294,7 +293,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
                               setCatalogueSearch("");
                             }}
                           >
-                            <p className="text-sm font-medium text-foreground truncate">{catalogueDisplayTitle(p)}</p>
+                            <p className="text-sm font-medium text-foreground truncate">{catalogueDisplayTitle(p, currency)}</p>
                             <p className="text-xs text-muted-foreground truncate">
                               {p.code && <span className="mr-2">{p.code}</span>}
                               {p.hsCode && <span className="mr-2">HS: {p.hsCode}</span>}
@@ -345,7 +344,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
           </Button>
         </div>
 
-        {showPaste && <div id={`${addFormId}-paste`}><ProductPaste onAdd={handlePaste} onCancel={() => setShowPaste(false)} /></div>}
+        {showPaste && <div id={`${addFormId}-paste`}><ProductPaste currency={currency} onAdd={handlePaste} onCancel={() => setShowPaste(false)} /></div>}
 
         {showAddForm && (
           <div id={addFormId} className="rounded-md border border-border p-4 space-y-3 bg-secondary/20">
@@ -379,7 +378,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t("product.unitPrice")}</label>
-                <Input type="number" placeholder="0.00" className="bg-secondary/50 h-8 text-sm" value={newProduct.unitPrice} onChange={(e) => setNewProduct({ ...newProduct, unitPrice: e.target.value })} />
+                <Input type="number" placeholder={zero} className="bg-secondary/50 h-8 text-sm" value={newProduct.unitPrice} onChange={(e) => setNewProduct({ ...newProduct, unitPrice: e.target.value })} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t("txn.vatPercent")}</label>
@@ -409,7 +408,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
               return (
                 <div key={idx} className="rounded-md border border-border p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-foreground">{catalogueDisplayTitle(product)}</p>
+                    <p className="text-sm font-medium text-foreground">{catalogueDisplayTitle(product, currency)}</p>
                     <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t("product.removeLine")} title={t("product.removeLine")} onClick={() => handleRemoveLine(idx)}>
                       <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
@@ -439,7 +438,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
                       <label className="text-xs text-muted-foreground mb-1 block">{t("product.discountAmt")}</label>
                       <Input
                         type="number"
-                        placeholder="0.00"
+                        placeholder={zero}
                         className="bg-secondary/50 h-8 text-sm"
                         value={line.discountAmount || ""}
                         onChange={(e) => handleLineChange(idx, "discountAmount", e.target.value)}
@@ -466,7 +465,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
                 <span className="text-muted-foreground whitespace-nowrap">{t("product.discountAmt")}</span>
                 <Input
                   type="number"
-                  placeholder="0.00"
+                  placeholder={zero}
                   className="bg-secondary/50 h-7 text-sm w-28 text-right"
                   value={formData["globalDiscount"] || ""}
                   onChange={(e) => onFieldChange("globalDiscount", e.target.value)}
@@ -476,7 +475,7 @@ const ProductDetails = ({ formData, onFieldChange, extraCatalogue }: ProductDeta
                 <span className="text-muted-foreground whitespace-nowrap">{t("product.shipping")}</span>
                 <Input
                   type="number"
-                  placeholder="0.00"
+                  placeholder={zero}
                   className="bg-secondary/50 h-7 text-sm w-28 text-right"
                   value={formData["globalShipping"] || ""}
                   onChange={(e) => onFieldChange("globalShipping", e.target.value)}

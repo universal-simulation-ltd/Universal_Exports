@@ -11,9 +11,12 @@
 //     document: <the Invoices document: kind, number, date, currency, taxMode,
 //                lines, discount?, notes, paymentTerms, client, issuer>,
 //   })
-// Money is in minor units, as Invoices stores it. Pictures are not needed.
+// Money is in the currency's minor units, as Invoices stores it: hundredths,
+// or whole yen (lib/currency.ts). Pictures are not needed.
 
+import { currencyDecimals } from "./currency";
 import type { CompanyDetails } from "./contactStore";
+import { shareOut } from "./lineItems";
 import type { CatalogueProduct } from "./productCatalogueStore";
 
 export const HANDOFF_KEY = "universal:handoff:invoices-to-exports";
@@ -133,12 +136,9 @@ export function projectFromHandoff(doc: InvoicesDocument, id: string): {
   const lineNet = doc.lines.map((l) => Math.round(l.quantity * (l.unitPrice - Math.round(off(l.unitPrice, l.discount)))));
   const subtotal = lineNet.reduce((a, b) => a + b, 0);
   const wholeOff = Math.round(off(subtotal, doc.discount));
-  let shared = 0;
-  const share = lineNet.map((net, i) => {
-    const part = i === lineNet.length - 1 ? wholeOff - shared : subtotal ? Math.round((wholeOff * net) / subtotal) : 0;
-    shared += part;
-    return part;
-  });
+  const rates = doc.lines.map((l) => (doc.taxMode === "standard" ? (l.taxRate ?? 0) : 0));
+  const share = shareOut(wholeOff, lineNet, rates);
+  const unit = 10 ** currencyDecimals(doc.currency);
 
   const products: CatalogueProduct[] = doc.lines.map((l, i) => {
     const [first = "", ...rest] = (l.description ?? "").split("\n");
@@ -148,13 +148,13 @@ export function projectFromHandoff(doc: InvoicesDocument, id: string): {
       hsCode: "",
       name: first.trim() || l.code || `${i + 1}`,
       description: rest.join(" ").trim(),
-      unitPrice: l.unitPrice / 100,
-      vatPercent: doc.taxMode === "standard" ? (l.taxRate ?? 0) : 0,
+      unitPrice: l.unitPrice / unit,
+      vatPercent: rates[i],
     };
   });
   const lines = doc.lines.map((l, i) => {
     const fixed = Math.round(gross[i]) - lineNet[i] + share[i];
-    return { catalogueId: products[i].id, units: String(l.quantity), discount: "", discountAmount: fixed > 0 ? String(fixed / 100) : "" };
+    return { catalogueId: products[i].id, units: String(l.quantity), discount: "", discountAmount: fixed > 0 ? String(fixed / unit) : "" };
   });
 
   const section = SECTION[doc.kind] ?? "invoice";

@@ -2,12 +2,15 @@
 // `formatLongDate` in ../format.ts. Every function falls back to something
 // readable if the runtime rejects the language tag.
 
-/** A money amount with two decimals — "1,234.50", "1.234,50", "1 234,50". */
-export function formatAmount(lang: string, n: number): string {
+import { currencyDecimals } from "@/lib/currency";
+
+/** A money amount with two decimals — "1,234.50", "1.234,50", "1 234,50" — or with none in yen and the like. */
+export function formatAmount(lang: string, n: number, currency?: string): string {
+  const digits = currencyDecimals(currency);
   try {
-    return new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    return new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
   } catch {
-    return n.toFixed(2);
+    return n.toFixed(digits);
   }
 }
 

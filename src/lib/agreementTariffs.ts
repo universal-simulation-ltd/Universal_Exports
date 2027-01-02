@@ -1,3 +1,4 @@
+import { plainAmount } from "./currency";
 import type { AgreementTariff } from "./exportAgreementPdf";
 import { percentOf, type AppliedRule } from "./tariff";
 
@@ -23,8 +24,8 @@ export function agreementTariffs(rules: Partial<AppliedRule>[], goodsByName: Rec
         hsCode: r.hsCode || "",
         duty: r.preferentialDuty ? `${r.thirdCountryDuty || ""} (pref ${r.preferentialDuty})`.trim() : (r.thirdCountryDuty || ""),
         vat: r.vat || "",
-        dutyCost: dutyCost?.toFixed(2),
-        vatCost: vatCost?.toFixed(2),
+        dutyCost: dutyCost === null ? undefined : plainAmount(dutyCost, currency),
+        vatCost: vatCost === null ? undefined : plainAmount(vatCost, currency),
         currency: currency || undefined,
       };
     })

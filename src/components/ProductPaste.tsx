@@ -6,12 +6,12 @@ import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
 import { parseProducts, type PastedProduct } from "@/lib/productPaste";
 
 /** Many products at once: rows copied from a spreadsheet, or a CSV file. */
-const ProductPaste = ({ onAdd, onCancel }: { onAdd: (products: PastedProduct[]) => Promise<void>; onCancel: () => void }) => {
-  const { t, tf, tp, money } = useDrafterI18n();
+const ProductPaste = ({ currency, onAdd, onCancel }: { currency?: string; onAdd: (products: PastedProduct[]) => Promise<void>; onCancel: () => void }) => {
+  const { t, tf, tp, price } = useDrafterI18n();
   const id = useId();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const { products, skipped } = useMemo(() => parseProducts(text), [text]);
+  const { products, skipped } = useMemo(() => parseProducts(text, currency), [text, currency]);
   const picker = useFileDrop({
     onFiles: (files) => { void files[0]?.text().then(setText); },
     accept: ".csv,.tsv,.txt",
@@ -57,7 +57,7 @@ const ProductPaste = ({ onAdd, onCancel }: { onAdd: (products: PastedProduct[]) 
                   <td className="px-3 py-1.5 text-muted-foreground">{p.code || "-"}</td>
                   <td className="px-3 py-1.5 text-muted-foreground font-mono">{p.hsCode || "-"}</td>
                   <td className="px-3 py-1.5 text-right text-foreground">{p.units}</td>
-                  <td className="px-3 py-1.5 text-right text-foreground">{money(p.unitPrice)}</td>
+                  <td className="px-3 py-1.5 text-right text-foreground">{price(p.unitPrice, currency)}</td>
                 </tr>
               ))}
             </tbody>

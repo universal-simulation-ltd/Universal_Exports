@@ -1,4 +1,6 @@
 import type { BusinessDoc, BusinessDocKind, BusinessLine, CurrencyCode, PdfImage } from "@unisim/doc";
+import { currencyDecimals } from "./currency";
+import { dealTotals, lineItems, shareOut } from "./lineItems";
 import type { CatalogueProduct } from "./productCatalogueStore";
 import type { DocPdfParty } from "./documentPdf";
 
@@ -16,7 +18,7 @@ export const BUSINESS_KINDS: Record<string, BusinessDocKind> = {
   "picking-list": "packing-list",
 };
 
-const CURRENCIES: CurrencyCode[] = ["EUR", "GBP", "USD"];
+const CURRENCIES: CurrencyCode[] = ["EUR", "GBP", "USD", "JPY"];
 
 export interface ProductLineRow {
   catalogueId: string;
@@ -41,7 +43,6 @@ export interface ExportsBusinessInput {
 }
 
 const textLines = (s?: string) => (s ?? "").split(/\n|,(?=\s)/).map((x) => x.trim()).filter(Boolean);
-const minor = (major: number) => Math.round(major * 100);
 
 function partyName(p?: DocPdfParty | null) {
   return (p?.registeredName || p?.tradingName || "").trim();
@@ -49,8 +50,14 @@ function partyName(p?: DocPdfParty | null) {
 
 /**
  * A completed Exports document as a BusinessDoc, or null when it can't print
- * that way (not one of BUSINESS_KINDS, no products, or a currency the
- * renderer has no symbol for) — the caller then falls back to the rows.
+ * that way (not one of BUSINESS_KINDS, no products, a currency the renderer
+ * has no symbol for, or yen that would not come to the deal's own total) — the
+ * caller then falls back to the rows.
+ *
+ * The renderer takes a line's discount off each unit, rounded, then multiplies.
+ * In yen that is up to half a yen for every unit, so a yen discount that does
+ * not divide evenly is taken off the whole document, and the total is checked
+ * before the table is used.
  */
 export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   const kind = BUSINESS_KINDS[input.docId];
@@ -61,8 +68,17 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   } catch {
     rows = [];
   }
+  const code = (input.fields.docCurrency || input.fallbackCurrency || "GBP").trim().toUpperCase();
+  if (!CURRENCIES.includes(code as CurrencyCode)) return null;
+  const unit = 10 ** currencyDecimals(code);
+  const minor = (major: number) => Math.round(major * unit);
+  const exact = unit === 1 && kind !== "delivery-note" && kind !== "packing-list";
+  const nets = exact ? lineItems(input.productLines, input.catalogue, code) : [];
+  let wholeDiscount = 0;
+  const printed: number[] = [];
+
   const lines: BusinessLine[] = [];
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
     const product = input.catalogue.find((p) => p.id === row.catalogueId);
     if (!product) continue;
     const quantity = parseFloat(row.units) || 0;
@@ -70,12 +86,25 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
     // Exports takes a fixed amount off the line's total; the renderer takes it off each unit.
     const fixed = parseFloat(row.discountAmount || "0") || 0;
     const unitPrice = minor(product.unitPrice);
-    const discount =
+    let discount: BusinessLine["discount"] =
       fixed > 0 && quantity > 0
         ? { amount: Math.round(unitPrice * (percent / 100) + minor(fixed) / quantity) }
         : percent > 0
           ? { percent }
           : undefined;
+    if (exact) {
+      // A price with a part of a yen in it can't be printed.
+      if (unitPrice !== product.unitPrice) return null;
+      // What the renderer makes of the line: the discount off one unit, rounded, then the quantity.
+      const off = !discount ? 0 : "percent" in discount ? Math.round((unitPrice * discount.percent) / 100) : discount.amount;
+      let total = Math.round(quantity * (unitPrice - Math.min(unitPrice, off)));
+      if (total !== nets[i].net) {
+        total = Math.round(quantity * unitPrice);
+        wholeDiscount += total - nets[i].net;
+        discount = undefined;
+      }
+      printed.push(total);
+    }
     lines.push({
       code: product.code || undefined,
       description: [product.name, product.description, product.hsCode ? `HS code ${product.hsCode}` : ""].filter(Boolean).join("\n"),
@@ -87,8 +116,6 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   }
   if (!lines.length) return null;
 
-  const code = (input.fields.docCurrency || input.fallbackCurrency || "GBP").trim().toUpperCase();
-  if (!CURRENCIES.includes(code as CurrencyCode)) return null;
   const taxed = lines.some((l) => (l.taxRate ?? 0) > 0);
   const from = input.from ?? {};
   const to = input.to ?? {};
@@ -97,7 +124,7 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   const own = input.docId === "picking-list" ? input.fields.datePicked : input.fields.date;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(own ?? "") ? own! : input.today;
 
-  return {
+  const doc: BusinessDoc = {
     kind,
     // The generated documents stay in English on purpose (documentPdf.ts).
     language: "en",
@@ -118,8 +145,17 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
       ...(to.contactName || to.email ? { contact: { name: to.contactName || undefined, email: to.email || undefined } } : {}),
     },
     lines,
+    ...(wholeDiscount > 0 ? { discount: { amount: wholeDiscount } } : {}),
     notes: input.fields.notes || undefined,
   };
+  if (exact) {
+    // The tax the renderer will print: its rates share the whole document's discount.
+    const rates = lines.map((l) => l.taxRate ?? 0);
+    const share = shareOut(wholeDiscount, printed, rates);
+    const tax = [...new Set(rates)].reduce((sum, rate) => sum + Math.round((printed.reduce((base, n, i) => base + (rates[i] === rate ? n - share[i] : 0), 0) * rate) / 100), 0);
+    if (tax !== dealTotals(input.productLines, input.catalogue, code).totalTax) return null;
+  }
+  return doc;
 }
 
 /** A logo of any format as the renderer's JPEG, on white (it has no transparency). */
@@ -146,24 +182,11 @@ async function jpegOf(dataUrl: string): Promise<PdfImage | null> {
   }
 }
 
-/** Build the document through the shared renderer: the file and the name it is saved under. */
-export async function buildBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<{ blob: Blob; fileName: string }> {
+/** Build the document through the shared renderer: the file, the name it is saved under, and the letters its font could not spell. */
+export async function buildBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<{ blob: Blob; fileName: string; dropped: string[] }> {
   const { businessDocToPdf } = await import("@unisim/doc");
   const logo = logoDataUrl ? await jpegOf(logoDataUrl) : null;
-  const { blob } = businessDocToPdf({ ...doc, issuer: { ...doc.issuer, logo } }, { producer: "Universal Exports" });
+  const { blob, dropped } = businessDocToPdf({ ...doc, issuer: { ...doc.issuer, logo } }, { producer: "Universal Exports" });
   const safe = [title, doc.number].filter(Boolean).join(" ").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "document";
-  return { blob, fileName: `${safe}.pdf` };
-}
-
-/** Build the document through the shared renderer and download it. */
-export async function downloadBusinessPdf(doc: BusinessDoc, title: string, logoDataUrl?: string): Promise<void> {
-  const { blob, fileName } = await buildBusinessPdf(doc, title, logoDataUrl);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return { blob, fileName: `${safe}.pdf`, dropped };
 }

@@ -1,3 +1,4 @@
+import { plainPrice } from './currency'
 import { supabase } from './supabase'
 import { accountReady } from './twoStepGate'
 
@@ -142,6 +143,7 @@ export async function updateCatalogueProduct(updated: CatalogueProduct): Promise
   }
 }
 
-export function catalogueDisplayTitle(p: CatalogueProduct): string {
-  return `${p.name} (${p.unitPrice.toFixed(2)})`
+/** The catalogue has no currency of its own: its prices are in the deal's. */
+export function catalogueDisplayTitle(p: CatalogueProduct, currency?: string): string {
+  return `${p.name} (${plainPrice(p.unitPrice, currency)})`
 }
