@@ -1,6 +1,6 @@
 import type { BusinessDoc, BusinessDocKind, BusinessLine, CurrencyCode, PdfImage } from "@unisim/doc";
-import { currencyDecimals } from "./currency";
-import { dealTotals, lineItems, shareOut } from "./lineItems";
+import { currencyDecimals, plainPrice } from "./currency";
+import { dealFigures, inMinor, parseLines, type Calc } from "./lineItems";
 import type { CatalogueProduct } from "./productCatalogueStore";
 import type { DocPdfParty } from "./documentPdf";
 
@@ -18,14 +18,11 @@ export const BUSINESS_KINDS: Record<string, BusinessDocKind> = {
   "picking-list": "packing-list",
 };
 
-const CURRENCIES: CurrencyCode[] = ["EUR", "GBP", "USD", "JPY"];
-
-export interface ProductLineRow {
-  catalogueId: string;
-  units: string;
-  discount?: string;
-  discountAmount?: string;
-}
+const CURRENCIES: CurrencyCode[] = [
+  "EUR", "GBP", "USD",
+  // No decimals (lib/currency.ts).
+  "JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF", "XPF", "PYG", "RWF", "KMF", "GNF", "DJF", "BIF", "VUV", "UYI",
+];
 
 export interface ExportsBusinessInput {
   docId: string;
@@ -33,8 +30,10 @@ export interface ExportsBusinessInput {
   fields: Record<string, string>;
   /** Used when the document names none: the transaction's. */
   fallbackCurrency?: string;
-  /** product-details.productLines, as stored. */
-  productLines?: string;
+  /** The project's product section, as stored. */
+  products?: Record<string, string>;
+  /** How its figures are worked out (calcFor, lib/lineItems.ts). */
+  calc?: Calc;
   catalogue: CatalogueProduct[];
   from?: DocPdfParty | null;
   to?: DocPdfParty | null;
@@ -48,72 +47,93 @@ function partyName(p?: DocPdfParty | null) {
   return (p?.registeredName || p?.tradingName || "").trim();
 }
 
+/** The lines as they were printed first, for a section locked then: a discount taken off each unit, rounded, and no order discount or shipping. */
+function firstLines(input: ExportsBusinessInput, code: string): BusinessLine[] {
+  return parseLines(input.products?.productLines).flatMap((row) => {
+    const product = input.catalogue.find((p) => p.id === row.catalogueId);
+    if (!product) return [];
+    const quantity = parseFloat(row.units) || 0;
+    const percent = parseFloat(row.discount || "0") || 0;
+    const fixed = parseFloat(row.discountAmount || "0") || 0;
+    const unitPrice = Math.round(product.unitPrice * 10 ** currencyDecimals(code));
+    const discount: BusinessLine["discount"] =
+      fixed > 0 && quantity > 0
+        ? { amount: Math.round(unitPrice * (percent / 100) + Math.round(fixed * 10 ** currencyDecimals(code)) / quantity) }
+        : percent > 0
+          ? { percent }
+          : undefined;
+    return [{ ...describe(product), quantity, unitPrice, ...(discount ? { discount } : {}), taxRate: product.vatPercent || 0 }];
+  });
+}
+
+const describe = (p: Pick<CatalogueProduct, "code" | "name" | "description" | "hsCode">) => ({
+  code: p.code || undefined,
+  description: [p.name, p.description, p.hsCode ? `HS code ${p.hsCode}` : ""].filter(Boolean).join("\n"),
+});
+
+/**
+ * The lines, order discount and shipping, so that the renderer's total is the
+ * deal's own (dealFigures). It takes a line's `discount` off one unit, rounded,
+ * and then multiplies: one that comes out differently that way is taken off the
+ * line as a whole (`lineDiscount`). It has no row for shipping, so that is a
+ * line, and the order's discount is then one line for each tax
+ * rate, as the renderer would take part of it off the shipping.
+ */
+function pricedLines(input: ExportsBusinessInput, code: string): { lines: BusinessLine[]; discount?: BusinessDoc["discount"] } {
+  const minor = (amount: number) => inMinor(amount, code);
+  const figures = dealFigures(input.products, input.catalogue, code);
+  const rows = parseLines(input.products?.productLines);
+  const lines: BusinessLine[] = [];
+  for (const [i, item] of figures.items.entries()) {
+    if (!item.matched) continue;
+    const net = minor(item.net);
+    const taxRate = item.vatPercent;
+    const unitPrice = minor(item.unitPrice);
+    // A price of half a penny can't be printed as one, so the line is printed whole.
+    if (Math.abs(unitPrice - item.unitPrice * 10 ** currencyDecimals(code)) > 1e-6) {
+      const { description, ...rest } = describe(item);
+      const price = Math.abs(item.unitPrice * 100 - Math.round(item.unitPrice * 100)) > 1e-6 ? String(item.unitPrice) : plainPrice(item.unitPrice, code);
+      lines.push({ ...rest, description: `${description}\n${item.units} at ${price} each`, quantity: 1, unitPrice: minor(item.net + item.discount), taxRate });
+    } else {
+      lines.push({ ...describe(item), quantity: item.units, unitPrice, taxRate });
+    }
+    const line = lines[lines.length - 1];
+    const off = Math.round(line.quantity * line.unitPrice) - net;
+    if (!off) continue;
+    const percent = parseFloat(rows[i].discount || "") || 0;
+    const fixed = parseFloat(rows[i].discountAmount || "") || 0;
+    const comesTo = (each: number) => Math.round(line.quantity * (line.unitPrice - Math.min(line.unitPrice, each))) === net;
+    if (!fixed && comesTo(Math.round((line.unitPrice * percent) / 100))) line.discount = { percent };
+    else if (comesTo(Math.round(off / line.quantity))) line.discount = { amount: Math.round(off / line.quantity) };
+    else line.lineDiscount = { amount: off, ...(percent && !fixed ? { percent } : {}) };
+  }
+  if (!lines.length) return { lines };
+  const whole = minor(figures.orderDiscount);
+  const shipping = minor(figures.shipping);
+  const taxed = figures.items.some((l) => l.vatPercent > 0);
+  if (shipping && whole && taxed) {
+    const shared = figures.rates.filter((r) => r.discount);
+    for (const r of shared) lines.push({ description: shared.length > 1 ? `Order discount (on goods at ${r.rate}% VAT)` : "Order discount", quantity: 1, unitPrice: -minor(r.discount), taxRate: r.rate });
+  }
+  if (shipping) lines.push({ description: "Shipping", quantity: 1, unitPrice: shipping, taxRate: 0 });
+  return { lines, ...(whole && !(shipping && taxed) ? { discount: { amount: whole } } : {}) };
+}
+
 /**
  * A completed Exports document as a BusinessDoc, or null when it can't print
- * that way (not one of BUSINESS_KINDS, no products, a currency the renderer
- * has no symbol for, or yen that would not come to the deal's own total) — the
- * caller then falls back to the rows.
- *
- * The renderer takes a line's discount off each unit, rounded, then multiplies.
- * In yen that is up to half a yen for every unit, so a yen discount that does
- * not divide evenly is taken off the whole document, and the total is checked
- * before the table is used.
+ * that way (not one of BUSINESS_KINDS, no products, or a currency the renderer
+ * does not know) and the caller falls back to the rows.
  */
 export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   const kind = BUSINESS_KINDS[input.docId];
   if (!kind) return null;
-  let rows: ProductLineRow[] = [];
-  try {
-    rows = JSON.parse(input.productLines || "[]");
-  } catch {
-    rows = [];
-  }
   const code = (input.fields.docCurrency || input.fallbackCurrency || "GBP").trim().toUpperCase();
   if (!CURRENCIES.includes(code as CurrencyCode)) return null;
-  const unit = 10 ** currencyDecimals(code);
-  const minor = (major: number) => Math.round(major * unit);
-  const exact = unit === 1 && kind !== "delivery-note" && kind !== "packing-list";
-  const nets = exact ? lineItems(input.productLines, input.catalogue, code) : [];
-  let wholeDiscount = 0;
-  const printed: number[] = [];
-
-  const lines: BusinessLine[] = [];
-  for (const [i, row] of rows.entries()) {
-    const product = input.catalogue.find((p) => p.id === row.catalogueId);
-    if (!product) continue;
-    const quantity = parseFloat(row.units) || 0;
-    const percent = parseFloat(row.discount || "0") || 0;
-    // Exports takes a fixed amount off the line's total; the renderer takes it off each unit.
-    const fixed = parseFloat(row.discountAmount || "0") || 0;
-    const unitPrice = minor(product.unitPrice);
-    let discount: BusinessLine["discount"] =
-      fixed > 0 && quantity > 0
-        ? { amount: Math.round(unitPrice * (percent / 100) + minor(fixed) / quantity) }
-        : percent > 0
-          ? { percent }
-          : undefined;
-    if (exact) {
-      // A price with a part of a yen in it can't be printed.
-      if (unitPrice !== product.unitPrice) return null;
-      // What the renderer makes of the line: the discount off one unit, rounded, then the quantity.
-      const off = !discount ? 0 : "percent" in discount ? Math.round((unitPrice * discount.percent) / 100) : discount.amount;
-      let total = Math.round(quantity * (unitPrice - Math.min(unitPrice, off)));
-      if (total !== nets[i].net) {
-        total = Math.round(quantity * unitPrice);
-        wholeDiscount += total - nets[i].net;
-        discount = undefined;
-      }
-      printed.push(total);
-    }
-    lines.push({
-      code: product.code || undefined,
-      description: [product.name, product.description, product.hsCode ? `HS code ${product.hsCode}` : ""].filter(Boolean).join("\n"),
-      quantity,
-      unitPrice,
-      ...(discount ? { discount } : {}),
-      taxRate: product.vatPercent || 0,
-    });
-  }
+  // Yen and the others without decimals were printed as rows then.
+  if (input.calc === 1 && currencyDecimals(code) === 0) return null;
+  // No prices are printed on these, so nothing is added for them.
+  const unpriced = kind === "delivery-note" || kind === "packing-list";
+  const { lines, discount } = input.calc === 1 || unpriced ? { lines: firstLines(input, code), discount: undefined } : pricedLines(input, code);
   if (!lines.length) return null;
 
   const taxed = lines.some((l) => (l.taxRate ?? 0) > 0);
@@ -124,7 +144,7 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
   const own = input.docId === "picking-list" ? input.fields.datePicked : input.fields.date;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(own ?? "") ? own! : input.today;
 
-  const doc: BusinessDoc = {
+  return {
     kind,
     // The generated documents stay in English on purpose (documentPdf.ts).
     language: "en",
@@ -145,17 +165,9 @@ export function toBusinessDoc(input: ExportsBusinessInput): BusinessDoc | null {
       ...(to.contactName || to.email ? { contact: { name: to.contactName || undefined, email: to.email || undefined } } : {}),
     },
     lines,
-    ...(wholeDiscount > 0 ? { discount: { amount: wholeDiscount } } : {}),
+    ...(discount ? { discount } : {}),
     notes: input.fields.notes || undefined,
   };
-  if (exact) {
-    // The tax the renderer will print: its rates share the whole document's discount.
-    const rates = lines.map((l) => l.taxRate ?? 0);
-    const share = shareOut(wholeDiscount, printed, rates);
-    const tax = [...new Set(rates)].reduce((sum, rate) => sum + Math.round((printed.reduce((base, n, i) => base + (rates[i] === rate ? n - share[i] : 0), 0) * rate) / 100), 0);
-    if (tax !== dealTotals(input.productLines, input.catalogue, code).totalTax) return null;
-  }
-  return doc;
 }
 
 /** A logo of any format as the renderer's JPEG, on white (it has no transparency). */

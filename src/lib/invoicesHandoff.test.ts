@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dealFigures } from "./lineItems";
 import { HANDOFF_KEY, ownProducts, projectFromHandoff, takeHandoff } from "./invoicesHandoff";
 
 const document = {
@@ -49,12 +50,10 @@ describe("a document from Universal Invoices", () => {
 
     const products = ownProducts(forms);
     expect(products.map((p) => p.name)).toEqual(["Cutter set", "Drill"]);
-    const lines = JSON.parse(forms["product-details"].productLines) as { catalogueId: string; units: string; discountAmount: string }[];
-    const net = lines.reduce((sum, l) => {
-      const p = products.find((x) => x.id === l.catalogueId)!;
-      return sum + p.unitPrice * Number(l.units) - Number(l.discountAmount || 0);
-    }, 0);
     // Invoices: 30000 + 7 x (875 - 44) = 35817, less 10% (3582) = 32235 minor units.
-    expect(net).toBeCloseTo(322.35, 2);
+    // Taken once: the lines are whole, the discount is the order's.
+    const deal = dealFigures(forms["product-details"], products, "EUR");
+    expect(deal.items.map((l) => l.net)).toEqual([300, 58.17]);
+    expect([deal.orderDiscount, deal.totalBeforeTax, deal.totalTax, deal.totalIncTax]).toEqual([35.82, 322.35, 64.47, 386.82]);
   });
 });

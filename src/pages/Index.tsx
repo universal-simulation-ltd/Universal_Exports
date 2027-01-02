@@ -8,6 +8,7 @@ import MainContent from "@/components/MainContent";
 import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
 import UnfinishedWorkBanner from "@/components/UnfinishedWorkBanner";
 import { ProjectData, loadProjects, saveProject, createProjectId } from "@/lib/projectStore";
+import { calcMark } from "@/lib/lineItems";
 import { projectSavedSince, unsavedSections, type ProjectDraft } from "@/lib/unsavedWork";
 import { DEMO_PROJECT, DEMO_YOUR_DETAILS, DEMO_OTHER_PARTY } from "@/lib/demoProject";
 import { toast } from "sonner";
@@ -187,10 +188,15 @@ const Index = () => {
 
   const store = useCallback(async (sections: string[], message: MessageKey, lock?: string): Promise<boolean> => {
     const shown = sections.map((id) => [id, shownRef.current(id)] as const);
-    const withShown = (forms: ProjectData["forms"]) => shown.reduce((all, [id, values]) => {
-      const added = Object.entries(values).filter(([key, value]) => value && !all[id]?.[key]);
-      return added.length ? { ...all, [id]: { ...all[id], ...Object.fromEntries(added) } } : all;
-    }, forms);
+    // A locked section keeps the way its figures were worked out (lib/lineItems.ts).
+    const mark = lock ? calcMark(lock, currentProject.forms, (id) => currentProject.lockedSections.includes(id)) : {};
+    const withShown = (forms: ProjectData["forms"]) => {
+      const all = shown.reduce((all, [id, values]) => {
+        const added = Object.entries(values).filter(([key, value]) => value && !all[id]?.[key]);
+        return added.length ? { ...all, [id]: { ...all[id], ...Object.fromEntries(added) } } : all;
+      }, forms);
+      return lock && Object.keys(mark).length ? { ...all, [lock]: { ...all[lock], ...mark } } : all;
+    };
     const project: ProjectData = {
       ...currentProject,
       forms: withShown(currentProject.forms),

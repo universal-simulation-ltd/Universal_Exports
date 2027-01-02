@@ -16,7 +16,6 @@
 
 import { currencyDecimals } from "./currency";
 import type { CompanyDetails } from "./contactStore";
-import { shareOut } from "./lineItems";
 import type { CatalogueProduct } from "./productCatalogueStore";
 
 export const HANDOFF_KEY = "universal:handoff:invoices-to-exports";
@@ -130,14 +129,14 @@ export function projectFromHandoff(doc: InvoicesDocument, id: string): {
     email: doc.issuer?.contact?.email ?? "",
   };
 
-  // Each line's amount after its own discount, in minor units; the document's
-  // discount is then shared over them, so Exports' total matches Invoices'.
+  // Each line's amount after its own discount, in minor units. The document's
+  // discount goes in as the order's, which dealFigures (lib/lineItems.ts) takes
+  // off as Invoices does, so the totals match.
   const gross = doc.lines.map((l) => l.quantity * l.unitPrice);
   const lineNet = doc.lines.map((l) => Math.round(l.quantity * (l.unitPrice - Math.round(off(l.unitPrice, l.discount)))));
   const subtotal = lineNet.reduce((a, b) => a + b, 0);
   const wholeOff = Math.round(off(subtotal, doc.discount));
   const rates = doc.lines.map((l) => (doc.taxMode === "standard" ? (l.taxRate ?? 0) : 0));
-  const share = shareOut(wholeOff, lineNet, rates);
   const unit = 10 ** currencyDecimals(doc.currency);
 
   const products: CatalogueProduct[] = doc.lines.map((l, i) => {
@@ -153,7 +152,7 @@ export function projectFromHandoff(doc: InvoicesDocument, id: string): {
     };
   });
   const lines = doc.lines.map((l, i) => {
-    const fixed = Math.round(gross[i]) - lineNet[i] + share[i];
+    const fixed = Math.round(gross[i]) - lineNet[i];
     return { catalogueId: products[i].id, units: String(l.quantity), discount: "", discountAmount: fixed > 0 ? String(fixed / unit) : "" };
   });
 
@@ -166,7 +165,11 @@ export function projectFromHandoff(doc: InvoicesDocument, id: string): {
       drawee: clientName,
       paymentTerms: doc.paymentTerms ?? "",
     },
-    "product-details": { productLines: JSON.stringify(lines), ownProducts: JSON.stringify(products) },
+    "product-details": {
+      productLines: JSON.stringify(lines),
+      ownProducts: JSON.stringify(products),
+      ...(wholeOff > 0 ? { globalDiscount: String(wholeOff / unit) } : {}),
+    },
     [section]: {
       referenceNo: doc.number ?? "",
       date: doc.date ?? "",

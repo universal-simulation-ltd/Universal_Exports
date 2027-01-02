@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
-import { lineItems } from "./lineItems";
+import { dealFigures } from "./lineItems";
 import { columnName, lineRows, pickingRows, sheetFileName, toCsv, writeXlsx } from "./spreadsheetOut";
 import type { CatalogueProduct } from "./productCatalogueStore";
 
@@ -8,11 +8,11 @@ const catalogue: CatalogueProduct[] = [
   { id: "a", code: "A-1", hsCode: "9023000000", name: 'Trainer, 12" screen', description: "Line one\nline two", unitPrice: 99.995, vatPercent: 20 },
   { id: "b", code: "=B2", hsCode: "", name: "+44 stylus", description: "", unitPrice: 12.5, vatPercent: 0 },
 ];
-const items = lineItems(JSON.stringify([
+const items = dealFigures({ productLines: JSON.stringify([
   { catalogueId: "a", units: "2" },
   { catalogueId: "gone", units: "3" },
   { catalogueId: "b", units: "4" },
-]), catalogue);
+]) }, catalogue).items;
 
 describe("lineRows", () => {
   it("has a row for every line, the one with no product included", () => {

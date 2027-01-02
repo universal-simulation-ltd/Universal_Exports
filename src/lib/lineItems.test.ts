@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineItems, parseLines, quantityFindings } from "./lineItems";
+import { dealFigures, parseLines, quantityFindings } from "./lineItems";
 import type { CatalogueProduct } from "./productCatalogueStore";
 
 const catalogue: CatalogueProduct[] = [
@@ -12,14 +12,14 @@ const lines = JSON.stringify([
   { catalogueId: "b", units: "4" },
 ]);
 
-describe("lineItems", () => {
+describe("dealFigures", () => {
   it("works a line out as the documents do: percentage and fixed amount off, then VAT", () => {
-    const [first] = lineItems(lines, catalogue);
+    const [first] = dealFigures({ productLines: lines }, catalogue).items;
     expect(first).toMatchObject({ position: 1, matched: true, units: 2, unitPrice: 100, discount: 25, net: 175, vat: 35, total: 210 });
   });
 
   it("keeps a line whose product is gone, unmatched and unpriced", () => {
-    const items = lineItems(lines, catalogue);
+    const items = dealFigures({ productLines: lines }, catalogue).items;
     expect(items).toHaveLength(3);
     expect(items[1]).toMatchObject({ position: 2, matched: false, units: 3, total: 0 });
   });
@@ -27,12 +27,12 @@ describe("lineItems", () => {
   it("reads nothing from text that is not a list", () => {
     expect(parseLines("{")).toEqual([]);
     expect(parseLines('{"a":1}')).toEqual([]);
-    expect(lineItems(undefined, catalogue)).toEqual([]);
+    expect(dealFigures(undefined, catalogue).items).toEqual([]);
   });
 });
 
 describe("quantityFindings", () => {
-  const items = lineItems(lines, catalogue);
+  const items = dealFigures({ productLines: lines }, catalogue).items;
 
   it("names the lines that have lost their product and adds up the units", () => {
     expect(quantityFindings(items, undefined)).toEqual({ unmatched: [2], totalUnits: 9, picking: null });

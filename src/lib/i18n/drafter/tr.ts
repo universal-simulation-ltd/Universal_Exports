@@ -295,6 +295,8 @@ export const drafterTr: DrafterMessages = {
   "product.qty": "Miktar",
   "product.totalIncTaxCol": "Toplam (vergi dahil)",
   "product.total": "Toplam",
+  "product.orderDiscount": "Sipariş indirimi (vergi dahil)",
+  "product.shippingCost": "Nakliye",
 
   // Transaction extras
   "deal.placePlaceholder": "Şehir, Ülke",

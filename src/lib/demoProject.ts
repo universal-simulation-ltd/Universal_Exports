@@ -109,6 +109,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Product Details ───────────────────────────────────────────────────────
     'product-details': {
+      calc: '2',
       productLines: JSON.stringify([
         { catalogueId: 'demo-p1', units: '50', discount: '0', discountAmount: '0' },
         { catalogueId: 'demo-p2', units: '200', discount: '5', discountAmount: '0' },
@@ -125,6 +126,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Estimate / Quote ──────────────────────────────────────────────────────
     'estimate-quote': {
+      calc: '2',
       referenceNo: 'QT-2026-0042',
       date: '2026-03-01',
       issuedBy: 'Universal Simulation Ltd',
@@ -137,6 +139,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Purchase Order (received from buyer) ──────────────────────────────────
     'purchase-order': {
+      calc: '2',
       referenceNo: 'PO-DBE-20260312',
       date: '2026-03-12',
       issuedBy: 'Universal Simulation Ltd',
@@ -148,6 +151,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Invoice ───────────────────────────────────────────────────────────────
     invoice: {
+      calc: '2',
       referenceNo: 'INV-2026-0089',
       date: '2026-04-10',
       issuedBy: 'Universal Simulation Ltd',
@@ -160,6 +164,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Delivery Note ─────────────────────────────────────────────────────────
     'delivery-note': {
+      calc: '2',
       referenceNo: 'DN-2026-0089',
       date: '2026-04-14',
       issuedBy: 'Universal Simulation Ltd',
@@ -219,6 +224,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Receipt ───────────────────────────────────────────────────────────────
     receipt: {
+      calc: '2',
       referenceNo: 'REC-2026-0089',
       date: '2026-04-21',
       issuedBy: 'Universal Simulation Ltd',
@@ -230,6 +236,7 @@ export const DEMO_PROJECT: ProjectData = {
 
     // ── Credit Note ───────────────────────────────────────────────────────────
     'credit-note': {
+      calc: '2',
       referenceNo: 'CN-2026-0012',
       date: '2026-04-18',
       issuedBy: 'Universal Simulation Ltd',

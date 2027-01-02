@@ -295,6 +295,8 @@ export const drafterFr: DrafterMessages = {
   "product.qty": "Qté",
   "product.totalIncTaxCol": "Total (TTC)",
   "product.total": "Montant total",
+  "product.orderDiscount": "Remise sur la commande (TTC)",
+  "product.shippingCost": "Frais de port",
 
   // Transaction extras
   "deal.placePlaceholder": "Ville, pays",

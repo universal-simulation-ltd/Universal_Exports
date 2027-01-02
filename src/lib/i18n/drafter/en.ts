@@ -303,6 +303,8 @@ export const drafterEn = {
   "product.qty": "Qty",
   "product.totalIncTaxCol": "Total (inc. tax)",
   "product.total": "Total",
+  "product.orderDiscount": "Order discount (inc. tax)",
+  "product.shippingCost": "Shipping",
 
   // Transaction extras
   "deal.placePlaceholder": "City, Country",

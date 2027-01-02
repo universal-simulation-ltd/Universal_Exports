@@ -295,6 +295,8 @@ export const drafterEs: DrafterMessages = {
   "product.qty": "Cant.",
   "product.totalIncTaxCol": "Total (con impuestos)",
   "product.total": "Importe total",
+  "product.orderDiscount": "Descuento del pedido (con impuestos)",
+  "product.shippingCost": "Envío",
 
   // Transaction extras
   "deal.placePlaceholder": "Ciudad, país",

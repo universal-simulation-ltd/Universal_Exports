@@ -6,6 +6,7 @@ const catalogue = [
   { id: "p1", code: "PT-1", hsCode: "8205", name: "Torque wrench", description: "12 in", unitPrice: 120, vatPercent: 0 },
   { id: "p2", code: "PT-2", hsCode: "", name: "Socket set", description: "", unitPrice: 40.5, vatPercent: 20 },
 ];
+const products = (lines: object[]) => ({ productLines: JSON.stringify(lines) });
 const productLines = JSON.stringify([
   { catalogueId: "p1", units: "10", discount: "5", discountAmount: "0" },
   { catalogueId: "p2", units: "4", discount: "0", discountAmount: "2" },
@@ -13,7 +14,7 @@ const productLines = JSON.stringify([
 ]);
 const base = {
   fields: { referenceNo: "INV-1", date: "2026-11-10", notes: "Thank you", docCurrency: "gbp" },
-  productLines,
+  products: { productLines },
   catalogue,
   from: { registeredName: "Acme Ltd", address: "1 High St\nBristol", country: "United Kingdom", vatNumber: "GB1", eoriNumber: "GB1000" },
   to: { registeredName: "Outils SA", address: "5 rue X, Paris", country: "France", contactName: "Léa", email: "lea@example.fr" },
@@ -44,13 +45,13 @@ describe("toBusinessDoc", () => {
   });
 
   it("falls back to the rows with no products, or a currency the renderer can't print", () => {
-    expect(toBusinessDoc({ ...base, docId: "invoice", productLines: "[]" })).toBeNull();
-    expect(toBusinessDoc({ ...base, docId: "invoice", fields: { ...base.fields, docCurrency: "KRW" } })).toBeNull();
+    expect(toBusinessDoc({ ...base, docId: "invoice", products: products([]) })).toBeNull();
+    expect(toBusinessDoc({ ...base, docId: "invoice", fields: { ...base.fields, docCurrency: "CHF" } })).toBeNull();
     expect(toBusinessDoc({ ...base, docId: "invoice", fields: { referenceNo: "X" }, fallbackCurrency: "EUR" })?.currency).toBe("EUR");
   });
 
   it("uses today when the document's date isn't an ISO date, and no tax lines when nothing carries VAT", () => {
-    const doc = toBusinessDoc({ ...base, docId: "invoice", fields: { date: "10/11/2026" }, productLines: JSON.stringify([{ catalogueId: "p1", units: "1" }]) })!;
+    const doc = toBusinessDoc({ ...base, docId: "invoice", fields: { date: "10/11/2026" }, products: products([{ catalogueId: "p1", units: "1" }]) })!;
     expect(doc.date).toBe("2026-01-01");
     expect(doc.taxMode).toBe("export-exempt");
   });

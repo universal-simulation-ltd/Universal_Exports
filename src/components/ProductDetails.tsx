@@ -22,8 +22,8 @@ import ProductPaste from "@/components/ProductPaste";
 import type { PastedProduct } from "@/lib/productPaste";
 import { ownProducts } from "@/lib/invoicesHandoff";
 import { toast } from "sonner";
-import { plainAmount, wholeIn } from "@/lib/currency";
-import { dealTotals } from "@/lib/lineItems";
+import { plainAmount } from "@/lib/currency";
+import { dealFigures } from "@/lib/lineItems";
 import { useDrafterI18n } from "@/lib/i18n/drafter/useDrafterI18n";
 
 interface LineItem {
@@ -166,30 +166,8 @@ const ProductDetails = ({ formData, onFieldChange, currency, extraCatalogue }: P
 
   const getProduct = (id: string) => catalogue.find((p) => p.id === id);
 
-  const lineGross = (line: LineItem) => {
-    const product = getProduct(line.catalogueId);
-    if (!product) return 0;
-    const units = parseFloat(line.units) || 0;
-    return product.unitPrice * units;
-  };
-
-  const lineDiscountAmount = (line: LineItem) => {
-    const gross = lineGross(line);
-    const percentDiscount = gross * ((parseFloat(line.discount) || 0) / 100);
-    const fixedDiscount = parseFloat(line.discountAmount) || 0;
-    return percentDiscount + fixedDiscount;
-  };
-
-  const lineSubtotal = (line: LineItem) => {
-    return wholeIn(Math.max(0, lineGross(line) - lineDiscountAmount(line)), currency);
-  };
-
-  const { totalBeforeTax, totalTax: linesTax } = dealTotals(formData["productLines"], catalogue, currency);
-  const globalDiscount = parseFloat(formData["globalDiscount"] || "") || 0;
-  const totalAfterDiscount = Math.max(0, totalBeforeTax - globalDiscount);
-  const totalTax = wholeIn(linesTax * (totalBeforeTax > 0 ? totalAfterDiscount / totalBeforeTax : 1), currency);
-  const globalShipping = parseFloat(formData["globalShipping"] || "") || 0;
-  const totalIncTax = totalAfterDiscount + totalTax + globalShipping;
+  // This form is only on screen while the section is open, so it is always worked out today's way.
+  const figures = dealFigures(formData, catalogue, currency);
   const fmt = (n: number) => money(n, currency);
   const zero = plainAmount(0, currency);
 
@@ -446,11 +424,11 @@ const ProductDetails = ({ formData, onFieldChange, currency, extraCatalogue }: P
                     </div>
                     <div className="text-right pt-4">
                       <p className="text-xs text-muted-foreground">{t("product.discount")}</p>
-                      <p className="text-sm font-medium text-foreground">-{fmt(lineDiscountAmount(line))}</p>
+                      <p className="text-sm font-medium text-foreground">-{fmt(figures.items[idx]?.discount ?? 0)}</p>
                     </div>
                     <div className="text-right pt-4">
                       <p className="text-xs text-muted-foreground">{t("product.subtotal")}</p>
-                      <p className="text-sm font-medium text-foreground">{fmt(lineSubtotal(line))}</p>
+                      <p className="text-sm font-medium text-foreground">{fmt(figures.items[idx]?.net ?? 0)}</p>
                     </div>
                   </div>
                 </div>
@@ -483,15 +461,15 @@ const ProductDetails = ({ formData, onFieldChange, currency, extraCatalogue }: P
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("product.totalBeforeTax")}</span>
-                <span className="font-medium text-foreground">{fmt(totalAfterDiscount)}</span>
+                <span className="font-medium text-foreground">{fmt(figures.totalBeforeTax)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("product.totalTax")}</span>
-                <span className="font-medium text-foreground">{fmt(totalTax)}</span>
+                <span className="font-medium text-foreground">{fmt(figures.totalTax)}</span>
               </div>
               <div className="flex justify-between border-t border-border pt-1">
                 <span className="font-semibold text-foreground">{t("product.totalIncTax")}</span>
-                <span className="font-semibold text-foreground">{fmt(totalIncTax)}</span>
+                <span className="font-semibold text-foreground">{fmt(figures.totalIncTax)}</span>
               </div>
             </div>
           </div>

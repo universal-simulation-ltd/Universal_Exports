@@ -189,7 +189,7 @@ describe("a section's saved mark", () => {
       press("open invoice");
       press("type a note");
       presses.forEach(press);
-      await waitFor(async () => expect((await loadProjects())![0].forms.invoice).toEqual({ notes: "A note", counterparty: "Izmir Tekstil" }));
+      await waitFor(async () => expect((await loadProjects())![0].forms.invoice).toEqual({ notes: "A note", counterparty: "Izmir Tekstil", ...(presses[0] === "accept invoice" && { calc: "2" }) }));
       await waitFor(() => expect(guard.work!.unsaved).toBe(false));
     });
 

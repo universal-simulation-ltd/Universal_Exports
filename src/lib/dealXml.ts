@@ -41,6 +41,13 @@ export function buildDealXml(input: AgreementPdfInput): string {
   }
   lines.push("  </Products>");
 
+  // Only when the deal has an order discount or shipping.
+  if (input.adjustments?.length) {
+    lines.push("  <Adjustments>");
+    for (const a of input.adjustments) lines.push(`    <Adjustment label="${esc(a.label)}" total="${esc(a.total)}" />`);
+    lines.push("  </Adjustments>");
+  }
+
   lines.push("  <Documents>");
   for (const d of input.documents ?? []) {
     lines.push(

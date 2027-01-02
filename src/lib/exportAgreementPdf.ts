@@ -83,6 +83,8 @@ export interface AgreementPdfInput {
   /** Product line summary (may be empty). */
   products: AgreementProduct[];
   /** Currency + amount footer for the products table. */
+  /** The order's discount and the shipping, when there are any: rows under the products. */
+  adjustments?: { label: string; total: string }[];
   totals: { currency: string; amount: string };
   /** Source documents provided for the agreement (reference / date / value). */
   documents?: AgreementDocument[];
@@ -275,6 +277,13 @@ export async function buildAgreementPdf(input: AgreementPdfInput): Promise<Built
       doc.text(p.units || "—", unitsX, y);
       doc.text(p.unitPrice || "—", priceX, y);
       doc.text(p.total || "—", totalX, y);
+      y += LINE;
+    }
+    for (const a of input.adjustments ?? []) {
+      ensureSpace(LINE);
+      doc.setFont(FONT, "normal");
+      doc.text(a.label, MARGIN, y);
+      doc.text(a.total, totalX, y);
       y += LINE;
     }
 

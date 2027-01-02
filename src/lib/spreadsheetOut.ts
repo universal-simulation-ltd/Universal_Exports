@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import type { LineItem } from "./lineItems";
+import type { DealFigures, LineItem } from "./lineItems";
 
 // The deal's lines as a spreadsheet, for a freight forwarder or a customs
 // agent who works from a table and not a PDF. Two files from the same rows:
@@ -27,12 +27,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export interface LineSheetInput {
   items: LineItem[];
   currency: string;
+  /** The deal the lines belong to: its discount, shipping and total go under them. */
+  figures?: DealFigures;
   /** The picking list's ticks by the line's place from 0; given, a Picked column is added. */
   picked?: Record<number, boolean>;
 }
 
 /** Every line, none left out: one whose product is gone keeps its row, with "Unknown product". */
-export function lineRows({ items, currency, picked }: LineSheetInput): Cell[][] {
+export function lineRows({ items, currency, figures, picked }: LineSheetInput): Cell[][] {
   const header: Cell[] = ["Line", "Code", "Product", "Description", "HS code", "Quantity", "Unit price", "Discount", "Net", "VAT %", "VAT", "Total", "Currency"];
   if (picked) header.push("Picked");
   const rows: Cell[][] = [header];
@@ -42,6 +44,14 @@ export function lineRows({ items, currency, picked }: LineSheetInput): Cell[][] 
       : [l.position, "", "Unknown product", "", "", l.units, "", "", "", "", "", "", currency];
     if (picked) row.push(picked[l.position - 1] ? "Yes" : "No");
     rows.push(row);
+  }
+  // Under the lines, so that each column adds up to the total. Not for a deal
+  // accepted before these were counted (lib/lineItems.ts).
+  if (figures?.calc === 2 && items.length) {
+    const under = (name: string, net: number, rate: Cell, vat: number): Cell[] => ["", "", name, "", "", "", "", "", round2(net), rate, round2(vat), round2(net + vat), currency];
+    for (const r of figures.rates) if (r.discount) rows.push(under("Order discount", -r.discount, r.rate, -r.taxOff));
+    if (figures.shipping) rows.push(under("Shipping", figures.shipping, 0, 0));
+    rows.push(under("Total", figures.totalBeforeTax + figures.shipping, "", figures.totalTax));
   }
   return rows;
 }

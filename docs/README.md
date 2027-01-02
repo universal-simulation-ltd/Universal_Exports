@@ -26,6 +26,15 @@ Supabase, or use UNI·SIM's hosted deployment.
   uses) with a proper line table built from the deal's products
   (`src/lib/businessPdf.ts`; the picking list as a `packing-list`, 0.18.0).
   The rest still print as label/value rows (`src/lib/documentPdf.ts`).
+- **The deal's figures (2027-01-02):** `dealFigures` (`src/lib/lineItems.ts`) is
+  the one place the products are added up: lines rounded to the currency's
+  smallest unit, the order's discount shared over the tax rates, tax rounded
+  once per rate, then shipping with no tax. Every screen, PDF, spreadsheet, the
+  agreement and its XML read it. An amount typed on a document is never
+  replaced; the agreement's checklist says when it differs. A section keeps how
+  it was worked out (`calc: "2"`) when it is locked. One locked earlier has no
+  mark and keeps the first way, so its PDF does not change until it is opened
+  and accepted again.
 - **Signatures:** includes a draw-to-sign flow with a mobile hand-off — the
   desktop signature pad can show a QR that opens a `/sign-mobile/<token>`
   route so the signature is drawn on a phone. The drafter's "You sign" block
