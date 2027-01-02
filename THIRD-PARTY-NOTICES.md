@@ -2287,15 +2287,15 @@ MIT License
     SOFTWARE
 ```
 
-## @unisim/doc 0.18.0
+## @unisim/doc 0.29.0
 
 
 
-Licence: MIT
+Licence: MIT AND OFL-1.1
 
 _Licence text not found in the published package._
 
-## @unisim/sdk 0.332.0
+## @unisim/sdk 0.336.0
 
 Universal Simulation Ltd et al.
 <https://github.com/universal-simulation-ltd/universal-platform>
